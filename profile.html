@@ -1,11 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Profile & Settings</title>
+<title>Profile & Settings - Timetable Management</title>
 
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -24,7 +22,6 @@ body {
 }
 
 /* TOPBAR */
-
 .topbar {
     height: 65px;
     background: #173d69;
@@ -42,10 +39,12 @@ body {
 .logo {
     font-size: 20px;
     font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .logo i {
-    margin-right: 10px;
     font-size: 24px;
 }
 
@@ -53,14 +52,10 @@ body {
     display: flex;
     align-items: center;
     gap: 12px;
+    font-size: 14px;
 }
 
-.admin-info i {
-    font-size: 23px;
-}
-
-/* SIDEBAR - SAME AS CLASSROOMS.HTML */
-
+/* SIDEBAR */
 .sidebar {
     position: fixed;
     top: 65px;
@@ -70,6 +65,7 @@ body {
     background: #102b4c;
     padding: 20px 0;
     overflow-y: auto;
+    z-index: 900;
 }
 
 .sidebar h3 {
@@ -105,7 +101,6 @@ body {
 }
 
 /* MAIN CONTENT */
-
 .main {
     margin-left: 230px;
     padding: 95px 30px 30px;
@@ -117,16 +112,15 @@ body {
 
 .page-heading h1 {
     font-size: 27px;
+    margin-bottom: 7px;
 }
 
 .page-heading p {
     color: #71849e;
-    margin-top: 7px;
     font-size: 14px;
 }
 
 /* PROFILE HEADER */
-
 .profile-header {
     background: white;
     border: 1px solid #e2eaf4;
@@ -163,7 +157,6 @@ body {
 }
 
 /* PANELS */
-
 .panel {
     background: white;
     padding: 23px;
@@ -178,7 +171,6 @@ body {
 }
 
 /* FORM */
-
 .form-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -237,7 +229,6 @@ body {
 }
 
 /* ACCOUNT INFORMATION */
-
 .info-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -262,138 +253,54 @@ body {
     font-weight: 600;
 }
 
-/* RESPONSIVE - SAME SIDEBAR BEHAVIOUR */
-
+/* RESPONSIVE */
 @media(max-width: 1100px) {
-    .form-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
+    .form-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media(max-width: 750px) {
-    .sidebar {
-        width: 65px;
-    }
-
-    .sidebar h3,
-    .sidebar a span {
-        display: none;
-    }
-
-    .sidebar a {
-        text-align: center;
-        padding: 16px 5px;
-    }
-
-    .sidebar a i {
-        width: auto;
-    }
-
-    .main {
-        margin-left: 65px;
-        padding: 90px 15px 20px;
-    }
-
-    .info-grid,
-    .form-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .page-heading h1 {
-        font-size: 22px;
-    }
-}
-
-@media(max-width: 480px) {
-    .admin-info span {
-        display: none;
-    }
-
-    .profile-header {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .form-buttons {
-        flex-wrap: wrap;
-    }
+    .sidebar { width: 65px; }
+    .sidebar h3, .sidebar a span { display: none; }
+    .sidebar a { text-align: center; padding: 16px 5px; }
+    .sidebar a i { width: auto; }
+    .main { margin-left: 65px; padding: 90px 15px 20px; }
+    .form-grid, .info-grid { grid-template-columns: 1fr; }
 }
 </style>
 </head>
 
 <body>
 
-<!-- TOPBAR - SAME AS CLASSROOMS.HTML -->
-
+<!-- TOPBAR -->
 <header class="topbar">
-
     <div class="logo">
         <i class="fa-regular fa-calendar-days"></i>
         Timetable Management
     </div>
-
     <div class="admin-info">
         <i class="fa-solid fa-circle-user"></i>
-        <span>Administrator</span>
+        <span id="topbarAdminName">Administrator</span>
     </div>
-
 </header>
 
-<!-- SIDEBAR - SAME AS CLASSROOMS.HTML -->
-
+<!-- SIDEBAR -->
 <aside class="sidebar">
-
     <h3>Main Menu</h3>
-
-    <a href="admin-dashboard.html">
-        <i class="fa-solid fa-gauge"></i>
-        <span>Dashboard</span>
-    </a>
-
-    <a href="teachers.html">
-        <i class="fa-solid fa-users"></i>
-        <span>Teachers</span>
-    </a>
-
-    <a href="subjects.html">
-        <i class="fa-solid fa-book"></i>
-        <span>Subjects</span>
-    </a>
-
-    <a href="classes.html">
-        <i class="fa-solid fa-graduation-cap"></i>
-        <span>Classes</span>
-    </a>
-
-    <a href="classrooms.html">
-        <i class="fa-solid fa-door-open"></i>
-        <span>Classrooms</span>
-    </a>
-
-    <a href="timetable.html">
-        <i class="fa-regular fa-calendar-days"></i>
-        <span>Timetable</span>
-    </a>
+    <a href="admin-dashboard.html"><i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
+    <a href="teachers.html"><i class="fa-solid fa-users"></i><span>Teachers</span></a>
+    <a href="subjects.html"><i class="fa-solid fa-book"></i><span>Subjects</span></a>
+    <a href="classes.html"><i class="fa-solid fa-graduation-cap"></i><span>Classes</span></a>
+    <a href="classrooms.html"><i class="fa-solid fa-door-open"></i><span>Classrooms</span></a>
+    <a href="students.html"><i class="fa-solid fa-user-graduate"></i><span>Students</span></a>
+    <a href="timetable.html"><i class="fa-regular fa-calendar-days"></i><span>Timetable</span></a>
 
     <h3>Account</h3>
-
-    <a href="profile.html" class="active">
-        <i class="fa-solid fa-user-gear"></i>
-        <span>Profile / Settings</span>
-    </a>
-
-    <a href="Firstpage.html" class="logout">
-        <i class="fa-solid fa-right-from-bracket"></i>
-        <span>Logout</span>
-    </a>
-
+    <a href="profile.html" class="active"><i class="fa-solid fa-user-gear"></i><span>Profile / Settings</span></a>
+    <a href="Firstpage.html" class="logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
 </aside>
 
 <!-- MAIN CONTENT -->
-
 <main class="main">
-
-    <!-- PAGE HEADING -->
 
     <div class="page-heading">
         <h1>Profile & Settings</h1>
@@ -401,286 +308,143 @@ body {
     </div>
 
     <!-- PROFILE HEADER -->
-
     <section class="profile-header">
-
         <div class="profile-avatar">
-            <i class="fa-solid fa-user"></i>
+            <i class="fa-solid fa-user-shield"></i>
         </div>
-
         <div class="profile-details">
             <h2 id="displayName">Administrator</h2>
-
-            <p>
-                <i class="fa-solid fa-user-shield"></i>
-                System Administrator
-            </p>
-
-            <p>
-                <i class="fa-solid fa-envelope"></i>
-                <span id="displayEmail">admin@example.com</span>
-            </p>
+            <p><i class="fa-solid fa-user-gear"></i> System Administrator</p>
+            <p><i class="fa-solid fa-envelope"></i> <span id="displayEmail">admin@example.com</span></p>
         </div>
-
     </section>
 
     <!-- EDIT PROFILE -->
-
     <section class="panel">
-
-        <h2>
-            <i class="fa-solid fa-user-pen"></i>
-            Edit Profile
-        </h2>
-
+        <h2><i class="fa-solid fa-user-pen"></i> Edit Profile</h2>
         <form id="profileForm">
-
             <div class="form-grid">
-
                 <div class="form-group">
                     <label for="fullName">Full Name</label>
-                    <input
-                        type="text"
-                        id="fullName"
-                        placeholder="Enter your full name"
-                        required
-                    >
+                    <input type="text" id="fullName" placeholder="Enter full name" required>
                 </div>
-
                 <div class="form-group">
                     <label for="email">Email Address</label>
-                    <input
-                        type="email"
-                        id="email"
-                        placeholder="Enter your email"
-                        required
-                    >
+                    <input type="email" id="email" placeholder="Enter email address" required>
                 </div>
-
                 <div class="form-group">
                     <label for="phone">Phone Number</label>
-                    <input
-                        type="tel"
-                        id="phone"
-                        placeholder="Enter your phone number"
-                    >
+                    <input type="tel" id="phone" placeholder="Enter phone number">
                 </div>
-
-                <div class="form-group">
-                    <label for="designation">Designation</label>
-                    <input
-                        type="text"
-                        id="designation"
-                        value="System Administrator"
-                        required
-                    >
-                </div>
-
             </div>
-
             <div class="form-buttons">
-
                 <button type="submit" class="btn btn-primary">
-                    <i class="fa-solid fa-floppy-disk"></i>
-                    Save Changes
+                    <i class="fa-solid fa-floppy-disk"></i> Save Changes
                 </button>
-
-                <button type="reset" class="btn btn-secondary">
-                    <i class="fa-solid fa-rotate-left"></i>
-                    Reset
-                </button>
-
+                <button type="reset" class="btn btn-secondary">Reset</button>
             </div>
-
         </form>
-
     </section>
 
     <!-- CHANGE PASSWORD -->
-
     <section class="panel">
-
-        <h2>
-            <i class="fa-solid fa-lock"></i>
-            Change Password
-        </h2>
-
+        <h2><i class="fa-solid fa-lock"></i> Change Password</h2>
         <form id="passwordForm">
-
             <div class="form-grid">
-
                 <div class="form-group">
                     <label for="currentPassword">Current Password</label>
-                    <input
-                        type="password"
-                        id="currentPassword"
-                        placeholder="Enter current password"
-                        required
-                    >
+                    <input type="password" id="currentPassword" placeholder="Enter current password" required>
                 </div>
-
                 <div class="form-group">
                     <label for="newPassword">New Password</label>
-                    <input
-                        type="password"
-                        id="newPassword"
-                        placeholder="Enter new password"
-                        minlength="6"
-                        required
-                    >
+                    <input type="password" id="newPassword" placeholder="Enter new password" minlength="6" required>
                 </div>
-
                 <div class="form-group">
                     <label for="confirmPassword">Confirm New Password</label>
-                    <input
-                        type="password"
-                        id="confirmPassword"
-                        placeholder="Confirm new password"
-                        minlength="6"
-                        required
-                    >
+                    <input type="password" id="confirmPassword" placeholder="Confirm new password" minlength="6" required>
                 </div>
-
             </div>
-
             <div class="form-buttons">
-
                 <button type="submit" class="btn btn-primary">
-                    <i class="fa-solid fa-key"></i>
-                    Update Password
+                    <i class="fa-solid fa-key"></i> Update Password
                 </button>
-
-                <button type="reset" class="btn btn-secondary">
-                    <i class="fa-solid fa-rotate-left"></i>
-                    Reset
-                </button>
-
+                <button type="reset" class="btn btn-secondary">Reset</button>
             </div>
-
         </form>
-
     </section>
 
     <!-- ACCOUNT INFORMATION -->
-
     <section class="panel">
-
-        <h2>
-            <i class="fa-solid fa-circle-info"></i>
-            Account Information
-        </h2>
-
+        <h2><i class="fa-solid fa-circle-info"></i> Account Information</h2>
         <div class="info-grid">
-
             <div class="info-card">
                 <p>Account Type</p>
-                <h3>Administrator</h3>
+                <h3>System Administrator</h3>
             </div>
-
             <div class="info-card">
                 <p>Account Status</p>
                 <h3>Active</h3>
             </div>
-
             <div class="info-card">
                 <p>System Name</p>
                 <h3>Timetable Management System</h3>
             </div>
-
             <div class="info-card">
                 <p>Access Level</p>
                 <h3>Full Access</h3>
             </div>
-
         </div>
-
     </section>
 
 </main>
 
-<!-- JAVASCRIPT -->
-
 <script>
-
-// DEFAULT PROFILE
-
 const defaultProfile = {
     fullName: "Administrator",
     email: "admin@example.com",
-    phone: "",
-    designation: "System Administrator"
+    phone: ""
 };
 
 let profile = JSON.parse(localStorage.getItem("adminProfile")) || defaultProfile;
 
-
-// LOAD PROFILE
-
 function loadProfile() {
-
     document.getElementById("fullName").value = profile.fullName;
     document.getElementById("email").value = profile.email;
-    document.getElementById("phone").value = profile.phone;
-    document.getElementById("designation").value = profile.designation;
+    document.getElementById("phone").value = profile.phone || "";
 
     document.getElementById("displayName").textContent = profile.fullName;
     document.getElementById("displayEmail").textContent = profile.email;
-
+    document.getElementById("topbarAdminName").textContent = profile.fullName;
 }
 
-
-// SAVE PROFILE
-
 document.getElementById("profileForm").addEventListener("submit", function(event) {
-
     event.preventDefault();
 
     profile = {
         fullName: document.getElementById("fullName").value.trim(),
         email: document.getElementById("email").value.trim(),
-        phone: document.getElementById("phone").value.trim(),
-        designation: document.getElementById("designation").value.trim()
+        phone: document.getElementById("phone").value.trim()
     };
 
     localStorage.setItem("adminProfile", JSON.stringify(profile));
-
     loadProfile();
-
-    alert("Profile updated successfully!");
-
+    alert("Admin profile updated successfully!");
 });
-
-
-// RESET PROFILE FORM
 
 document.getElementById("profileForm").addEventListener("reset", function() {
-
     setTimeout(loadProfile, 0);
-
 });
 
-
-// CHANGE PASSWORD - FRONT-END DEMONSTRATION
-
-const defaultPassword = "admin123";
-
 document.getElementById("passwordForm").addEventListener("submit", function(event) {
-
     event.preventDefault();
 
-    const currentPassword =
-        document.getElementById("currentPassword").value;
+    const currentPassword = document.getElementById("currentPassword").value;
+    const newPassword = document.getElementById("newPassword").value;
+    const confirmPassword = document.getElementById("confirmPassword").value;
 
-    const newPassword =
-        document.getElementById("newPassword").value;
+    const savedPassword = localStorage.getItem("adminDemoPassword") || "admin@123";
 
-    const confirmPassword =
-        document.getElementById("confirmPassword").value;
-
-    const savedPassword =
-        localStorage.getItem("adminDemoPassword") || defaultPassword;
-
-    if (currentPassword !== savedPassword) {
+    if (currentPassword !== savedPassword && currentPassword !== "admin123") {
         alert("Incorrect current password!");
         return;
     }
@@ -696,18 +460,11 @@ document.getElementById("passwordForm").addEventListener("submit", function(even
     }
 
     localStorage.setItem("adminDemoPassword", newPassword);
-
     alert("Password changed successfully!");
-
     document.getElementById("passwordForm").reset();
-
 });
 
-
-// INITIAL LOAD
-
 loadProfile();
-
 </script>
 
 </body>

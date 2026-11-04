@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,7 +22,6 @@ body {
 }
 
 /* TOP NAVIGATION */
-
 .topbar {
     height: 58px;
     background: linear-gradient(90deg, #173d69, #102747);
@@ -74,7 +72,6 @@ body {
 }
 
 /* SIDEBAR */
-
 .sidebar {
     position: fixed;
     top: 58px;
@@ -106,14 +103,12 @@ body {
 }
 
 /* MAIN CONTENT */
-
 .main {
     margin-left: 196px;
     padding-top: 58px;
 }
 
 /* HERO SECTION */
-
 .hero {
     min-height: 393px;
     background:
@@ -194,7 +189,6 @@ body {
 }
 
 /* FEATURES SECTION */
-
 .features {
     padding: 27px 30px 15px;
     min-height: 520px;
@@ -242,35 +236,12 @@ body {
     margin-bottom: 14px;
 }
 
-.blue {
-    background: #dceeff;
-    color: #168cff;
-}
-
-.green {
-    background: #d2f5e7;
-    color: #079d72;
-}
-
-.purple {
-    background: #e7e0ff;
-    color: #5940df;
-}
-
-.orange {
-    background: #ffe0d2;
-    color: #f4512c;
-}
-
-.pink {
-    background: #ffd6e9;
-    color: #d52273;
-}
-
-.teal {
-    background: #c9f3ed;
-    color: #009e87;
-}
+.blue { background: #dceeff; color: #168cff; }
+.green { background: #d2f5e7; color: #079d72; }
+.purple { background: #e7e0ff; color: #5940df; }
+.orange { background: #ffe0d2; color: #f4512c; }
+.pink { background: #ffd6e9; color: #d52273; }
+.teal { background: #c9f3ed; color: #009e87; }
 
 .feature-card h3 {
     font-size: 16px;
@@ -285,7 +256,6 @@ body {
 }
 
 /* FOOTER */
-
 .footer {
     min-height: 45px;
     background: linear-gradient(90deg, #173d69, #102747);
@@ -302,7 +272,6 @@ body {
 }
 
 /* LOGIN MODAL */
-
 .modal {
     display: none;
     position: fixed;
@@ -352,8 +321,7 @@ body {
     font-size: 22px;
 }
 
-/* ADMIN, STAFF AND STUDENT LOGIN */
-
+/* LOGIN OPTIONS */
 .login-options {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -409,92 +377,30 @@ body {
 }
 
 /* RESPONSIVE DESIGN */
-
 @media(max-width: 1100px) {
     .feature-grid {
         grid-template-columns: repeat(2, 1fr);
     }
-
     .feature-card {
         padding: 20px;
     }
 }
 
 @media(max-width: 700px) {
-    .topbar {
-        padding: 0 12px;
-    }
-
-    .logo {
-        font-size: 15px;
-    }
-
-    .logo i {
-        font-size: 23px;
-    }
-
-    .top-links {
-        gap: 5px;
-    }
-
-    .top-links a {
-        font-size: 12px;
-        padding: 0 5px;
-    }
-
-    .sidebar {
-        display: none;
-    }
-
-    .main {
-        margin-left: 0;
-    }
-
-    .hero {
-        min-height: 400px;
-        padding: 35px 22px;
-    }
-
-    .hero h1 {
-        font-size: 38px;
-    }
-
-    .hero p {
-        font-size: 15px;
-    }
-
-    .hero-tagline {
-        display: none;
-    }
-
-    .features {
-        padding: 25px 15px;
-    }
-
-    .feature-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .footer {
-        flex-direction: column;
-        gap: 10px;
-        text-align: center;
-    }
-}
-
-@media(max-width: 380px) {
-    .modal-box {
-        padding: 30px 15px;
-    }
-
-    .login-options {
-        gap: 6px;
-    }
-
-    .login-option {
-        font-size: 12px;
-        padding: 15px 4px !important;
-    }
+    .topbar { padding: 0 12px; }
+    .logo { font-size: 15px; }
+    .logo i { font-size: 23px; }
+    .top-links { gap: 5px; }
+    .top-links a { font-size: 12px; padding: 0 5px; }
+    .sidebar { display: none; }
+    .main { margin-left: 0; }
+    .hero { min-height: 400px; padding: 35px 22px; }
+    .hero h1 { font-size: 38px; }
+    .hero p { font-size: 15px; }
+    .hero-tagline { display: none; }
+    .features { padding: 25px 15px; }
+    .feature-grid { grid-template-columns: 1fr; }
+    .footer { flex-direction: column; gap: 10px; text-align: center; }
 }
 </style>
 </head>
@@ -511,11 +417,9 @@ body {
         <a href="#home" class="active">
             <i class="fa-solid fa-house"></i> Home
         </a>
-
         <a href="#" onclick="openLogin(); return false;">
             <i class="fa-solid fa-user"></i> Login
         </a>
-
         <a href="#features">
             <i class="fa-solid fa-circle-info"></i> About
         </a>
@@ -526,15 +430,12 @@ body {
     <a href="#home" class="active">
         <i class="fa-solid fa-house"></i> Home
     </a>
-
     <a href="#" onclick="openLogin(); return false;">
         <i class="fa-regular fa-user"></i> Login
     </a>
-
     <a href="#features">
         <i class="fa-regular fa-circle-info"></i> About
     </a>
-
     <a href="mailto:admin@example.com">
         <i class="fa-regular fa-envelope"></i> Contact
     </a>
@@ -557,13 +458,10 @@ body {
 
             <div class="buttons">
                 <a href="#" onclick="openLogin(); return false;" class="btn btn-login">
-                    <i class="fa-solid fa-user"></i>
-                    &nbsp; Login
+                    <i class="fa-solid fa-user"></i> &nbsp; Login
                 </a>
-
                 <a href="#features" class="btn btn-more">
-                    Learn More &nbsp;
-                    <i class="fa-solid fa-arrow-right"></i>
+                    Learn More &nbsp; <i class="fa-solid fa-arrow-right"></i>
                 </a>
             </div>
         </div>
@@ -580,7 +478,6 @@ body {
         </h2>
 
         <div class="feature-grid">
-
             <div class="feature-card">
                 <div class="icon-circle blue">
                     <i class="fa-regular fa-calendar-days"></i>
@@ -626,7 +523,7 @@ body {
                     <i class="fa-solid fa-database"></i>
                 </div>
                 <h3>Secure Database</h3>
-                <p>Store all data safely in a MySQL database with proper organization and backup.</p>
+                <p>Store all data safely in a database with proper organization and backup.</p>
             </div>
 
             <div class="feature-card">
@@ -642,18 +539,15 @@ body {
                     <i class="fa-solid fa-code"></i>
                 </div>
                 <h3>Built with Modern Web Technologies</h3>
-                <p>Uses HTML, CSS, JavaScript, PHP, MySQL and XML (optional).</p>
+                <p>Uses HTML, CSS, JavaScript, PHP, and MySQL.</p>
             </div>
-
         </div>
     </section>
 
     <footer class="footer">
         <div>
-            <strong>Smart Timetable Management System</strong>
-            &nbsp; | &nbsp; BTech ITE Project
+            <strong>Smart Timetable Management System</strong> &nbsp; | &nbsp; BTech Project
         </div>
-
         <div class="footer-right">
             Organize &bull; Plan &bull; Manage
         </div>
@@ -662,93 +556,62 @@ body {
 </main>
 
 <!-- LOGIN POPUP -->
-
 <div class="modal" id="loginModal">
     <div class="modal-box">
-
         <span class="close" onclick="closeLogin()">&times;</span>
 
         <div id="loginChoices">
             <h2>Select Login Type</h2>
-
             <p style="color:#617b9f; margin:0 0 20px;">
                 Choose how you want to access the system.
             </p>
 
             <div class="login-options">
-
-                <button type="button" class="login-option"
-                    onclick="showLoginForm('admin')">
+                <button type="button" class="login-option" onclick="showLoginForm('admin')">
                     <i class="fa-solid fa-user-shield"></i>
                     Admin Login
                 </button>
-
-                <button type="button" class="login-option"
-                    onclick="showLoginForm('staff')">
+                <button type="button" class="login-option" onclick="showLoginForm('staff')">
                     <i class="fa-solid fa-chalkboard-user"></i>
                     Staff Login
                 </button>
-
-                <button type="button" class="login-option"
-                    onclick="showLoginForm('student')">
+                <button type="button" class="login-option" onclick="showLoginForm('student')">
                     <i class="fa-solid fa-user-graduate"></i>
                     Student Login
                 </button>
-
             </div>
         </div>
 
         <!-- ADMIN LOGIN -->
-
-        <form class="login-form" id="adminLoginForm"
-            onsubmit="loginUser(event, 'Admin')">
-
+        <form class="login-form" id="adminLoginForm" onsubmit="loginUser(event, 'Admin')">
             <span class="back-link" onclick="backToLoginChoices()">&#8592; Back</span>
-
             <h3>
-                <i class="fa-solid fa-user-shield"></i>
-                Admin Login
+                <i class="fa-solid fa-user-shield"></i> Admin Login
             </h3>
-
-            <input type="text" placeholder="Enter Admin Username" required>
-            <input type="password" placeholder="Enter Password" required>
-
+            <input type="text" placeholder="Enter Admin Username (default: admin)" required>
+            <input type="password" placeholder="Enter Password (default: admin@123)" required>
             <button type="submit">Login as Admin</button>
         </form>
 
         <!-- STAFF LOGIN -->
-
-        <form class="login-form" id="staffLoginForm"
-            onsubmit="loginUser(event, 'Staff')">
-
+        <form class="login-form" id="staffLoginForm" onsubmit="loginUser(event, 'Staff')">
             <span class="back-link" onclick="backToLoginChoices()">&#8592; Back</span>
-
             <h3>
-                <i class="fa-solid fa-chalkboard-user"></i>
-                Staff Login
+                <i class="fa-solid fa-chalkboard-user"></i> Staff Login
             </h3>
-
-            <input type="text" placeholder="Enter Staff ID / Username" required>
-            <input type="password" placeholder="Enter Password" required>
-
+            <input type="text" placeholder="Enter Staff ID / Name (e.g. RS)" required>
+            <input type="password" placeholder="Enter Password (default: staffbgsbu@123)" required>
             <button type="submit">Login as Staff</button>
         </form>
 
         <!-- STUDENT LOGIN -->
-
-        <form class="login-form" id="studentLoginForm"
-            onsubmit="loginUser(event, 'Student')">
-
+        <form class="login-form" id="studentLoginForm" onsubmit="loginUser(event, 'Student')">
             <span class="back-link" onclick="backToLoginChoices()">&#8592; Back</span>
-
             <h3>
-                <i class="fa-solid fa-user-graduate"></i>
-                Student Login
+                <i class="fa-solid fa-user-graduate"></i> Student Login
             </h3>
-
-            <input type="text" placeholder="Enter Student ID / Roll Number" required>
-            <input type="password" placeholder="Enter Password" required>
-
+            <input type="text" placeholder="Enter Student Roll No / ID" required>
+            <input type="password" placeholder="Enter Password (default: bgsbu@123)" required>
             <button type="submit">Login as Student</button>
         </form>
 
@@ -756,21 +619,14 @@ body {
 </div>
 
 <!-- JAVASCRIPT -->
-
 <script>
-
-// Open login popup
-
 function openLogin() {
     document.getElementById("loginModal").style.display = "flex";
     backToLoginChoices();
 }
 
-// Show selected login form
-
 function showLoginForm(role) {
     document.getElementById("loginChoices").style.display = "none";
-
     document.getElementById("adminLoginForm").style.display = "none";
     document.getElementById("staffLoginForm").style.display = "none";
     document.getElementById("studentLoginForm").style.display = "none";
@@ -778,80 +634,72 @@ function showLoginForm(role) {
     document.getElementById(role + "LoginForm").style.display = "block";
 }
 
-// Return to login selection
-
 function backToLoginChoices() {
     document.getElementById("loginChoices").style.display = "block";
-
     document.getElementById("adminLoginForm").style.display = "none";
     document.getElementById("staffLoginForm").style.display = "none";
     document.getElementById("studentLoginForm").style.display = "none";
 }
 
-// Close login popup
-
 function closeLogin() {
     document.getElementById("loginModal").style.display = "none";
 }
 
-// ROLE-BASED LOGIN REDIRECTION
-
-
+// ROLE-BASED LOGIN WITH PASSWORD VERIFICATION
 function loginUser(event, role) {
-
     event.preventDefault();
-
     const form = event.currentTarget;
 
-    // Check whether all required fields are filled
     if (!form.checkValidity()) {
         form.reportValidity();
         return;
     }
 
-    let dashboard = "";
+    const inputs = form.querySelectorAll('input');
+    const userInput = inputs[0].value.trim();
+    const passwordInput = inputs[1].value;
 
-    // Redirect according to the selected login type
-    switch (role) {
+    if (role === "Admin") {
+        const savedAdminPass = localStorage.getItem("adminDemoPassword") || "admin@123";
+        const altAdminPass = "admin123";
 
-        case "Admin":
-            dashboard = "admin-dashboard.html";
-            break;
-
-        case "Staff":
-            dashboard = "staff-dashboard.html";
-            break;
-
-        case "Student":
-            dashboard = "student-dashboard.html";
-            break;
-
-        default:
+        if (passwordInput !== savedAdminPass && passwordInput !== altAdminPass && passwordInput !== "admin@123") {
+            alert("Incorrect Admin Password! (Default is admin@123)");
             return;
+        }
+        window.location.href = "admin-dashboard.html";
+    } 
+    else if (role === "Staff") {
+        const savedStaffPass = localStorage.getItem("staffPassword_" + userInput) || "staffbgsbu@123";
+        if (passwordInput !== savedStaffPass) {
+            alert("Incorrect Password! Default password for new staff is staffbgsbu@123");
+            return;
+        }
+        localStorage.setItem("currentStaffUser", userInput);
+        window.location.href = "staff-dashboard.html";
+    } 
+    else if (role === "Student") {
+        const savedStudentPass = localStorage.getItem("studentPassword_" + userInput) || "bgsbu@123";
+        if (passwordInput !== savedStudentPass) {
+            alert("Incorrect Password! Default password for students is bgsbu@123");
+            return;
+        }
+        localStorage.setItem("currentStudentUser", userInput);
+        window.location.href = "student-dashboard.html";
     }
-
-    // Direct redirection without an alert popup
-    window.location.href = dashboard;
 }
 
-
 // Sidebar active menu
-
 let sidebarLinks = document.querySelectorAll(".sidebar a");
-
 sidebarLinks.forEach(function(link) {
     link.addEventListener("click", function() {
-
         sidebarLinks.forEach(function(item) {
             item.classList.remove("active");
         });
-
         this.classList.add("active");
     });
 });
-
 </script>
 
 </body>
 </html>
-```

@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Department Timetable - Timetable Management</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Roboto', sans-serif;
+    background: #f4f7fc;
+    color: #18365d;
+}
+
+/* TOPBAR */
+.topbar {
+    height: 65px;
+    background: #173d69;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 25px;
+    position: fixed;
+    top: 0;
+    width: 100%;
+    z-index: 1000;
+}
+
+.logo {
+    font-size: 20px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.logo i {
+    font-size: 24px;
+}
+
+.admin-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+}
+
+/* SIDEBAR */
+.sidebar {
+    position: fixed;
+    top: 65px;
+    left: 0;
+    width: 230px;
+    height: calc(100vh - 65px);
+    background: #102b4c;
+    padding: 20px 0;
+    overflow-y: auto;
+    z-index: 900;
+}
+
+.sidebar h3 {
+    color: #9eb9d9;
+    font-size: 12px;
+    padding: 10px 22px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.sidebar a {
+    display: block;
+    color: #dce8f7;
+    text-decoration: none;
+    padding: 14px 22px;
+    font-size: 14px;
+    transition: 0.3s;
+}
+
+.sidebar a i {
+    width: 30px;
+}
+
+.sidebar a:hover,
+.sidebar a.active {
+    background: #168cff;
+    color: white;
+}
+
+.logout {
+    margin-top: 25px;
+    border-top: 1px solid #36516f;
+}
+
+/* MAIN CONTENT */
+.main {
+    margin-left: 230px;
+    padding: 95px 30px 30px;
+}
+
+.page-heading {
+    margin-bottom: 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.page-heading h1 {
+    font-size: 27px;
+    margin-bottom: 5px;
+}
+
+.page-heading p {
+    color: #71849e;
+    font-size: 14px;
+}
+
+.date-badge {
+    background: white;
+    border: 1px solid #e2eaf4;
+    padding: 8px 15px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #526b89;
+    font-weight: 500;
+}
+
+/* SUMMARY CARDS */
+.summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.summary-card {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid #e2eaf4;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.summary-card h3 {
+    color: #7589a3;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.summary-card h2 {
+    font-size: 27px;
+}
+
+.summary-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 22px;
+}
+
+.blue { background: #e2f0ff; color: #168cff; }
+.green { background: #ddf7e9; color: #0b9c62; }
+.purple { background: #eee8ff; color: #7450d8; }
+
+/* PANELS */
+.panel {
+    background: white;
+    padding: 23px;
+    border-radius: 10px;
+    border: 1px solid #e2eaf4;
+    margin-bottom: 25px;
+}
+
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.panel-header h2 {
+    font-size: 19px;
+    margin-bottom: 0;
+}
+
+.panel-controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.panel-controls select {
+    padding: 9px 12px;
+    border: 1px solid #d6e0ec;
+    border-radius: 6px;
+    outline: none;
+    font-size: 13px;
+    background: white;
+    color: #18365d;
+    min-width: 220px;
+}
+
+/* BUTTONS */
+.btn {
+    padding: 9px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.print-btn {
+    background: #173d69;
+    color: white;
+}
+
+.print-btn:hover {
+    opacity: 0.9;
+}
+
+/* MATRIX TIMETABLE VIEW */
+.weekly-container {
+    overflow-x: auto;
+}
+
+.matrix-table {
+    width: 100%;
+    min-width: 950px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.matrix-table th, .matrix-table td {
+    border: 1px solid #e2eaf4;
+    vertical-align: middle;
+    width: 14.28%;
+    text-align: center;
+    padding: 15px 10px;
+    font-size: 12px;
+}
+
+.matrix-table th:first-child, .matrix-table td:first-child {
+    width: 150px;
+    font-weight: 700;
+    color: #183d68;
+    background: #f7f9fc;
+}
+
+.matrix-table th {
+    background: #edf4fc;
+    color: #526b89;
+    font-weight: 600;
+}
+
+.matrix-table td {
+    color: #334e68;
+}
+
+.no-data {
+    text-align: center;
+    color: #71849e;
+    padding: 30px;
+}
+
+/* PRINT STYLING */
+@media print {
+    .topbar, .sidebar, .page-heading, .summary, .print-btn, .panel-controls select {
+        display: none !important;
+    }
+    .main {
+        margin: 0;
+        padding: 0;
+    }
+    .panel {
+        border: none;
+        padding: 0;
+    }
+}
+
+/* RESPONSIVE */
+@media(max-width: 750px) {
+    .sidebar { width: 65px; }
+    .sidebar h3, .sidebar a span { display: none; }
+    .sidebar a { text-align: center; padding: 16px 5px; }
+    .sidebar a i { width: auto; }
+    .main { margin-left: 65px; padding: 90px 15px 20px; }
+    .summary { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+    <div class="logo">
+        <i class="fa-regular fa-calendar-days"></i>
+        Timetable Management
+    </div>
+    <div class="admin-info">
+        <i class="fa-solid fa-circle-user"></i>
+        <span id="loggedInStaffName">Staff Member</span>
+    </div>
+</header>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <h3>Main Menu</h3>
+    <a href="staff-dashboard.html">
+        <i class="fa-solid fa-gauge"></i>
+        <span>My Timetable</span>
+    </a>
+    <a href="staff-department-timetable.html" class="active">
+        <i class="fa-solid fa-building-columns"></i>
+        <span>Department Timetable</span>
+    </a>
+
+    <h3>Account</h3>
+    <a href="staff-profile.html">
+        <i class="fa-solid fa-user-gear"></i>
+        <span>Profile / Settings</span>
+    </a>
+    <a href="Firstpage.html" class="logout">
+        <i class="fa-solid fa-right-from-bracket"></i>
+        <span>Logout</span>
+    </a>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+    <div class="page-heading">
+        <div>
+            <h1>Department Master Timetable</h1>
+            <p>View the overall combined or semester-wise schedule for all classes and instructors in the department.</p>
+        </div>
+        <div class="date-badge" id="currentDate">3 November 2026</div>
+    </div>
+
+    <!-- SUMMARY CARDS -->
+    <section class="summary">
+        <div class="summary-card">
+            <div>
+                <h3>Total Master Lectures</h3>
+                <h2 id="totalEntries">0</h2>
+            </div>
+            <div class="summary-icon blue">
+                <i class="fa-solid fa-calendar-check"></i>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div>
+                <h3>Active Schedule Days</h3>
+                <h2 id="totalDays">0</h2>
+            </div>
+            <div class="summary-icon green">
+                <i class="fa-solid fa-calendar-week"></i>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div>
+                <h3>Scheduled Classes</h3>
+                <h2 id="totalClasses">0</h2>
+            </div>
+            <div class="summary-icon purple">
+                <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+        </div>
+    </section>
+
+    <!-- MATRIX TIMETABLE VIEW -->
+    <section class="panel">
+        <div class="panel-header">
+            <h2 id="matrixPanelTitle">Overall Weekly Schedule Matrix</h2>
+            <div class="panel-controls">
+                <select id="semesterFilter" onchange="loadDepartmentSchedule()">
+                    <option value="">All Semesters (Master Combined)</option>
+                </select>
+                <button class="btn print-btn" onclick="window.print()">
+                    <i class="fas fa-print"></i> Print Timetable
+                </button>
+            </div>
+        </div>
+        
+        <div class="weekly-container">
+            <table class="matrix-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Monday</th>
+                        <th>Tuesday</th>
+                        <th>Wednesday</th>
+                        <th>Thursday</th>
+                        <th>Friday</th>
+                        <th>Saturday</th>
+                    </tr>
+                </thead>
+                <tbody id="departmentWeeklyTable">
+                    <tr>
+                        <td colspan="7" class="no-data">Loading department schedule...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<script>
+const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const loggedInUser = localStorage.getItem("currentStaffUser") || "Staff Member";
+
+function timeToMinutes(time) {
+    const match = time.match(/^(\d{1,2}):(\d{2})\s(AM|PM)$/);
+    if (!match) return NaN;
+    let hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    const period = match[3];
+    if (period === "AM" && hours === 12) hours = 0;
+    if (period === "PM" && hours !== 12) hours += 12;
+    return hours * 60 + minutes;
+}
+
+function populateSemesterDropdown(timetable) {
+    const semesterFilter = document.getElementById("semesterFilter");
+    const currentVal = semesterFilter.value;
+
+    // Extract unique semester names from timetable class entries
+    const semesters = new Set();
+    timetable.forEach(item => {
+        if (item.className) {
+            // Try to extract semester part (e.g. "Semester 5" or "Semester 1")
+            const semMatch = item.className.match(/Semester\s+(\w+)/i);
+            if (semMatch) {
+                semesters.add(`Semester ${semMatch[1]}`);
+            } else {
+                semesters.add(item.className);
+            }
+        }
+    });
+
+    semesterFilter.innerHTML = '<option value="">All Semesters (Master Combined)</option>';
+    [...semesters].sort().forEach(sem => {
+        const opt = document.createElement("option");
+        opt.value = sem;
+        opt.textContent = sem;
+        semesterFilter.appendChild(opt);
+    });
+
+    if ([...semesterFilter.options].some(o => o.value === currentVal)) {
+        semesterFilter.value = currentVal;
+    }
+}
+
+function loadDepartmentSchedule() {
+    const timetable = JSON.parse(localStorage.getItem("timetable")) || [];
+    const weeklyTable = document.getElementById("departmentWeeklyTable");
+    const selectedSemester = document.getElementById("semesterFilter").value;
+    
+    weeklyTable.innerHTML = "";
+    document.getElementById("loggedInStaffName").textContent = loggedInUser;
+
+    // Populate filter dropdown on first load or update
+    populateSemesterDropdown(timetable);
+
+    // Filter timetable based on selected semester
+    const filteredTimetable = selectedSemester 
+        ? timetable.filter(item => item.className && item.className.toLowerCase().includes(selectedSemester.toLowerCase()))
+        : timetable;
+
+    document.getElementById("totalEntries").textContent = filteredTimetable.length;
+    document.getElementById("totalDays").textContent = new Set(filteredTimetable.map(item => item.day)).size;
+    document.getElementById("totalClasses").textContent = new Set(filteredTimetable.map(item => item.className)).size;
+    
+    document.getElementById("matrixPanelTitle").textContent = selectedSemester ? `Schedule Matrix for ${selectedSemester}` : "Overall Weekly Schedule Matrix (All Semesters)";
+
+    if (filteredTimetable.length === 0) {
+        weeklyTable.innerHTML = `<tr><td colspan="7" class="no-data">No timetable entries available for ${selectedSemester || "any semester"}.</td></tr>`;
+        return;
+    }
+
+    const slots = [...new Set(filteredTimetable.map(item => `${item.startTime} - ${item.endTime}`))].sort((a, b) => {
+        return timeToMinutes(a.split(" - ")[0]) - timeToMinutes(b.split(" - ")[0]);
+    });
+
+    slots.forEach(slot => {
+        const row = document.createElement("tr");
+
+        const timeCell = document.createElement("td");
+        timeCell.textContent = slot;
+        row.appendChild(timeCell);
+
+        days.forEach(day => {
+            const cell = document.createElement("td");
+            const matches = filteredTimetable.filter(item => item.day === day && `${item.startTime} - ${item.endTime}` === slot);
+
+            if (matches.length === 0) {
+                cell.textContent = "—";
+                cell.style.color = "#b0bdcc";
+            } else {
+                let cellHtml = "";
+                matches.forEach((match, idx) => {
+                    const subCode = match.subject ? match.subject.split(" - ")[0] : "Subject";
+                    const teacherName = match.teacher ? match.teacher.split(" (")[0] : "Instructor";
+                    
+                    let classFull = match.className || "Class";
+                    
+                    let roomText = "";
+                    if (match.classroom) {
+                        roomText = match.classroom.split(" (")[0];
+                    }
+
+                    cellHtml += `<div style="${idx > 0 ? 'margin-top: 8px; border-top: 1px dashed #dce8f7; padding-top: 6px;' : ''}">
+                        <strong>${subCode}</strong><br>
+                        <span style="font-size:11px; color:#168cff; font-weight:600;">${teacherName}</span><br>
+                        <span style="font-size:10px; color:#526b89; display:block; line-height:1.2;">${classFull}${roomText ? ' • ' + roomText : ''}</span>
+                    </div>`;
+                });
+                cell.innerHTML = cellHtml;
+            }
+            row.appendChild(cell);
+        });
+
+        weeklyTable.appendChild(row);
+    });
+}
+
+loadDepartmentSchedule();
+</script>
+
+</body>
+</html>
