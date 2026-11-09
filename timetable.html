@@ -238,6 +238,9 @@ body {
     cursor: pointer;
     font-size: 13px;
     font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .btn-primary {
@@ -695,7 +698,6 @@ function loadDropdowns() {
         item => `${item.roomName} (${item.building})`
     );
 
-    // Populate Matrix Class Select
     fillDropdown(
         "matrixClassSelect",
         classes,
@@ -834,7 +836,7 @@ function updateSummary() {
 
 /* CLASS WISE MATRIX VIEW */
 function displayClassWiseMatrix() {
-    const selectedClass = document.getElementById("matrixClassSelect").value;
+    const selectedClass = document.getElementById("matrixClassSelect").value.trim().toLowerCase();
     const tbody = document.getElementById("matrixTableBody");
     tbody.innerHTML = "";
 
@@ -843,10 +845,17 @@ function displayClassWiseMatrix() {
         return;
     }
 
-    const classEntries = timetable.filter(item => item.className === selectedClass);
+    // Flexible matching: handles extra words, spacing, or slight naming variations
+    const classEntries = timetable.filter(item => {
+        if (!item.className) return false;
+        const itemStr = item.className.trim().toLowerCase();
+        const selStr = selectedClass;
+
+        return itemStr === selStr || itemStr.includes(selStr) || selStr.includes(itemStr);
+    });
 
     if (classEntries.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="no-data">No scheduled classes found for ${selectedClass}.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="no-data">No scheduled classes found for this class.</td></tr>`;
         return;
     }
 
@@ -869,10 +878,11 @@ function displayClassWiseMatrix() {
                 cell.textContent = "—";
                 cell.style.color = "#b0bdcc";
             } else {
-                // Format: Subject Code - Teacher Short Code / Name
-                const subCode = match.subject.split(" - ")[0];
-                const teacherName = match.teacher.split(" (")[0];
-                cell.innerHTML = `<strong>${subCode} - ${teacherName}</strong>`;
+                const subCode = match.subject ? match.subject.split(" - ")[0] : "Subject";
+                const teacherName = match.teacher ? match.teacher.split(" (")[0] : "Teacher";
+                let roomText = match.classroom ? match.classroom.split(" (")[0] : "";
+                
+                cell.innerHTML = `<strong>${subCode} - ${teacherName}</strong>${roomText ? '<br><span style="font-size:11px; color:#526b89;">(' + roomText + ')</span>' : ''}`;
             }
             row.appendChild(cell);
         });
