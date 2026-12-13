@@ -1,3 +1,7 @@
+<?php
+require_once __DIR__ . '/includes/page_guard.php';
+require_role(['admin']);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

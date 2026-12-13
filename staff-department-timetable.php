@@ -1,3 +1,8 @@
+
+<?php
+require_once __DIR__ . '/includes/page_guard.php';
+require_role(['staff']);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -289,10 +294,12 @@ body {
     .topbar, .sidebar, .page-heading, .summary, .print-btn, .panel-controls select {
         display: none !important;
     }
+
     .main {
         margin: 0;
         padding: 0;
     }
+
     .panel {
         border: none;
         padding: 0;
@@ -319,6 +326,7 @@ body {
         <i class="fa-regular fa-calendar-days"></i>
         Timetable Management
     </div>
+
     <div class="admin-info">
         <i class="fa-solid fa-circle-user"></i>
         <span id="loggedInStaffName">Staff Member</span>
@@ -328,21 +336,25 @@ body {
 <!-- SIDEBAR -->
 <aside class="sidebar">
     <h3>Main Menu</h3>
-    <a href="staff-dashboard.html">
+
+    <a href="staff-dashboard.php">
         <i class="fa-solid fa-gauge"></i>
         <span>My Timetable</span>
     </a>
-    <a href="staff-department-timetable.html" class="active">
+
+    <a href="staff-department-timetable.php" class="active">
         <i class="fa-solid fa-building-columns"></i>
         <span>Department Timetable</span>
     </a>
 
     <h3>Account</h3>
-    <a href="staff-profile.html">
+
+    <a href="staff-profile.php">
         <i class="fa-solid fa-user-gear"></i>
         <span>Profile / Settings</span>
     </a>
-    <a href="Firstpage.html" class="logout">
+
+    <a href="auth/logout.php" class="logout">
         <i class="fa-solid fa-right-from-bracket"></i>
         <span>Logout</span>
     </a>
@@ -356,16 +368,19 @@ body {
             <h1>Department Master Timetable</h1>
             <p>View the overall combined or semester-wise schedule for all classes and instructors in the department.</p>
         </div>
-        <div class="date-badge" id="currentDate">3 November 2026</div>
+
+        <div class="date-badge" id="currentDate"></div>
     </div>
 
     <!-- SUMMARY CARDS -->
     <section class="summary">
+
         <div class="summary-card">
             <div>
                 <h3>Total Master Lectures</h3>
                 <h2 id="totalEntries">0</h2>
             </div>
+
             <div class="summary-icon blue">
                 <i class="fa-solid fa-calendar-check"></i>
             </div>
@@ -376,6 +391,7 @@ body {
                 <h3>Active Schedule Days</h3>
                 <h2 id="totalDays">0</h2>
             </div>
+
             <div class="summary-icon green">
                 <i class="fa-solid fa-calendar-week"></i>
             </div>
@@ -386,28 +402,37 @@ body {
                 <h3>Scheduled Classes</h3>
                 <h2 id="totalClasses">0</h2>
             </div>
+
             <div class="summary-icon purple">
                 <i class="fa-solid fa-graduation-cap"></i>
             </div>
         </div>
+
     </section>
 
     <!-- MATRIX TIMETABLE VIEW -->
     <section class="panel">
+
         <div class="panel-header">
             <h2 id="matrixPanelTitle">Overall Weekly Schedule Matrix</h2>
+
             <div class="panel-controls">
+
                 <select id="semesterFilter" onchange="loadDepartmentSchedule()">
                     <option value="">All Semesters (Master Combined)</option>
                 </select>
+
                 <button class="btn print-btn" onclick="window.print()">
                     <i class="fas fa-print"></i> Print Timetable
                 </button>
+
             </div>
         </div>
-        
+
         <div class="weekly-container">
+
             <table class="matrix-table">
+
                 <thead>
                     <tr>
                         <th>Time</th>
@@ -419,137 +444,306 @@ body {
                         <th>Saturday</th>
                     </tr>
                 </thead>
+
                 <tbody id="departmentWeeklyTable">
                     <tr>
-                        <td colspan="7" class="no-data">Loading department schedule...</td>
+                        <td colspan="7" class="no-data">
+                            Loading department schedule...
+                        </td>
                     </tr>
                 </tbody>
+
             </table>
+
         </div>
+
     </section>
 
 </main>
 
 <script>
-const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const loggedInUser = localStorage.getItem("currentStaffUser") || "Staff Member";
+
+const days = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+];
+
+let departmentTimetable = [];
 
 function timeToMinutes(time) {
-    const match = time.match(/^(\d{1,2}):(\d{2})\s(AM|PM)$/);
-    if (!match) return NaN;
-    let hours = Number(match[1]);
-    const minutes = Number(match[2]);
-    const period = match[3];
-    if (period === "AM" && hours === 12) hours = 0;
-    if (period === "PM" && hours !== 12) hours += 12;
-    return hours * 60 + minutes;
+    if (!time) return NaN;
+
+    const parts = time.split(":");
+
+    return Number(parts[0]) * 60 + Number(parts[1]);
 }
 
-function populateSemesterDropdown(timetable) {
-    const semesterFilter = document.getElementById("semesterFilter");
-    const currentVal = semesterFilter.value;
+function formatTime(time) {
+    if (!time) return "";
 
-    // Extract unique semester names from timetable class entries
-    const semesters = new Set();
-    timetable.forEach(item => {
-        if (item.className) {
-            // Try to extract semester part (e.g. "Semester 5" or "Semester 1")
-            const semMatch = item.className.match(/Semester\s+(\w+)/i);
-            if (semMatch) {
-                semesters.add(`Semester ${semMatch[1]}`);
-            } else {
-                semesters.add(item.className);
-            }
+    const [hours, minutes] = time.split(":").map(Number);
+
+    const period = hours >= 12 ? "PM" : "AM";
+    const displayHour = hours % 12 || 12;
+
+    return `${displayHour}:${String(minutes).padStart(2, "0")} ${period}`;
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+/* LOAD LOGGED-IN STAFF DETAILS */
+async function loadStaffDetails() {
+    try {
+        const response = await fetch("api.php?entity=me&action=get");
+        const result = await response.json();
+
+        if (result.success && result.data) {
+            document.getElementById("loggedInStaffName").textContent =
+                result.data.full_name || "Staff Member";
         }
-    });
 
-    semesterFilter.innerHTML = '<option value="">All Semesters (Master Combined)</option>';
-    [...semesters].sort().forEach(sem => {
-        const opt = document.createElement("option");
-        opt.value = sem;
-        opt.textContent = sem;
-        semesterFilter.appendChild(opt);
-    });
-
-    if ([...semesterFilter.options].some(o => o.value === currentVal)) {
-        semesterFilter.value = currentVal;
+    } catch (error) {
+        console.error("Staff details error:", error);
     }
 }
 
+/* POPULATE SEMESTER DROPDOWN */
+function populateSemesterDropdown(timetable) {
+
+    const filter = document.getElementById("semesterFilter");
+    const currentValue = filter.value;
+
+    const semesters = [...new Set(
+        timetable
+            .map(item => item.semester)
+            .filter(value => value !== null && value !== "")
+    )].sort((a, b) => Number(a) - Number(b));
+
+    filter.innerHTML =
+        '<option value="">All Semesters (Master Combined)</option>';
+
+    semesters.forEach(semester => {
+
+        const option = document.createElement("option");
+
+        option.value = String(semester);
+        option.textContent = `Semester ${semester}`;
+
+        filter.appendChild(option);
+
+    });
+
+    if (semesters.some(semester => String(semester) === currentValue)) {
+        filter.value = currentValue;
+    }
+}
+
+/* DISPLAY DEPARTMENT TIMETABLE */
 function loadDepartmentSchedule() {
-    const timetable = JSON.parse(localStorage.getItem("timetable")) || [];
+
     const weeklyTable = document.getElementById("departmentWeeklyTable");
-    const selectedSemester = document.getElementById("semesterFilter").value;
-    
+
+    const selectedSemester =
+        document.getElementById("semesterFilter").value;
+
+    const filteredTimetable = selectedSemester
+        ? departmentTimetable.filter(item =>
+            String(item.semester) === selectedSemester
+        )
+        : departmentTimetable;
+
+    /* SUMMARY CARDS */
+    document.getElementById("totalEntries").textContent =
+        filteredTimetable.length;
+
+    document.getElementById("totalDays").textContent =
+        new Set(filteredTimetable.map(item => item.day)).size;
+
+    document.getElementById("totalClasses").textContent =
+        new Set(filteredTimetable.map(item => item.class_id)).size;
+
+    /* PANEL TITLE */
+    document.getElementById("matrixPanelTitle").textContent =
+        selectedSemester
+            ? `Schedule Matrix for Semester ${selectedSemester}`
+            : "Overall Weekly Schedule Matrix (All Semesters)";
+
     weeklyTable.innerHTML = "";
-    document.getElementById("loggedInStaffName").textContent = loggedInUser;
-
-    // Populate filter dropdown on first load or update
-    populateSemesterDropdown(timetable);
-
-    // Filter timetable based on selected semester
-    const filteredTimetable = selectedSemester 
-        ? timetable.filter(item => item.className && item.className.toLowerCase().includes(selectedSemester.toLowerCase()))
-        : timetable;
-
-    document.getElementById("totalEntries").textContent = filteredTimetable.length;
-    document.getElementById("totalDays").textContent = new Set(filteredTimetable.map(item => item.day)).size;
-    document.getElementById("totalClasses").textContent = new Set(filteredTimetable.map(item => item.className)).size;
-    
-    document.getElementById("matrixPanelTitle").textContent = selectedSemester ? `Schedule Matrix for ${selectedSemester}` : "Overall Weekly Schedule Matrix (All Semesters)";
 
     if (filteredTimetable.length === 0) {
-        weeklyTable.innerHTML = `<tr><td colspan="7" class="no-data">No timetable entries available for ${selectedSemester || "any semester"}.</td></tr>`;
+
+        weeklyTable.innerHTML = `
+            <tr>
+                <td colspan="7" class="no-data">
+                    No timetable entries available for ${
+                        selectedSemester
+                            ? "Semester " + escapeHTML(selectedSemester)
+                            : "your department"
+                    }.
+                </td>
+            </tr>`;
+
         return;
     }
 
-    const slots = [...new Set(filteredTimetable.map(item => `${item.startTime} - ${item.endTime}`))].sort((a, b) => {
-        return timeToMinutes(a.split(" - ")[0]) - timeToMinutes(b.split(" - ")[0]);
-    });
+    /* GET UNIQUE TIME SLOTS */
+    const slots = [...new Set(
+        filteredTimetable.map(item =>
+            `${item.start_time} - ${item.end_time}`
+        )
+    )].sort((a, b) =>
+        timeToMinutes(a.split(" - ")[0]) -
+        timeToMinutes(b.split(" - ")[0])
+    );
 
+    /* BUILD TABLE */
     slots.forEach(slot => {
+
         const row = document.createElement("tr");
 
         const timeCell = document.createElement("td");
-        timeCell.textContent = slot;
+
+        const [start, end] = slot.split(" - ");
+
+        timeCell.textContent =
+            `${formatTime(start)} - ${formatTime(end)}`;
+
         row.appendChild(timeCell);
 
         days.forEach(day => {
+
             const cell = document.createElement("td");
-            const matches = filteredTimetable.filter(item => item.day === day && `${item.startTime} - ${item.endTime}` === slot);
+
+            const matches = filteredTimetable.filter(item =>
+                item.day === day &&
+                `${item.start_time} - ${item.end_time}` === slot
+            );
 
             if (matches.length === 0) {
+
                 cell.textContent = "—";
                 cell.style.color = "#b0bdcc";
-            } else {
-                let cellHtml = "";
-                matches.forEach((match, idx) => {
-                    const subCode = match.subject ? match.subject.split(" - ")[0] : "Subject";
-                    const teacherName = match.teacher ? match.teacher.split(" (")[0] : "Instructor";
-                    
-                    let classFull = match.className || "Class";
-                    
-                    let roomText = "";
-                    if (match.classroom) {
-                        roomText = match.classroom.split(" (")[0];
-                    }
 
-                    cellHtml += `<div style="${idx > 0 ? 'margin-top: 8px; border-top: 1px dashed #dce8f7; padding-top: 6px;' : ''}">
-                        <strong>${subCode}</strong><br>
-                        <span style="font-size:11px; color:#168cff; font-weight:600;">${teacherName}</span><br>
-                        <span style="font-size:10px; color:#526b89; display:block; line-height:1.2;">${classFull}${roomText ? ' • ' + roomText : ''}</span>
-                    </div>`;
-                });
-                cell.innerHTML = cellHtml;
+            } else {
+
+                cell.innerHTML = matches.map((match, index) => {
+
+                    const subject =
+                        escapeHTML(match.subject_code || "Subject");
+
+                    const teacher =
+                        escapeHTML(match.teacher_name || "Instructor");
+
+                    const className =
+                        escapeHTML(match.class_name || "Class");
+
+                    const room =
+                        escapeHTML(match.room_name || "");
+
+                    return `
+                        <div style="${
+                            index > 0
+                                ? "margin-top:8px;border-top:1px dashed #dce8f7;padding-top:6px;"
+                                : ""
+                        }">
+
+                            <strong>${subject}</strong><br>
+
+                            <span style="font-size:11px;color:#168cff;font-weight:600;">
+                                ${teacher}
+                            </span><br>
+
+                            <span style="font-size:10px;color:#526b89;display:block;line-height:1.2;">
+                                ${className}${room ? " • " + room : ""}
+                            </span>
+
+                        </div>`;
+                }).join("");
+
             }
+
             row.appendChild(cell);
+
         });
 
         weeklyTable.appendChild(row);
+
     });
 }
 
-loadDepartmentSchedule();
+/* INITIALIZE DEPARTMENT TIMETABLE */
+async function initializeDepartmentTimetable() {
+
+    const weeklyTable =
+        document.getElementById("departmentWeeklyTable");
+
+    document.getElementById("currentDate").textContent =
+        new Date().toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        });
+
+    await loadStaffDetails();
+
+    try {
+
+        /*
+         * IMPORTANT:
+         * department-list fetches all timetable entries
+         * belonging to the logged-in staff member's department.
+         *
+         * Do not change this to action=list.
+         */
+
+        const response = await fetch(
+            "api.php?entity=timetable&action=department-list"
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.message || "Unable to load department timetable."
+            );
+        }
+
+        departmentTimetable = Array.isArray(result.data)
+            ? result.data
+            : [];
+
+        populateSemesterDropdown(departmentTimetable);
+
+        loadDepartmentSchedule();
+
+    } catch (error) {
+
+        console.error("Department timetable error:", error);
+
+        weeklyTable.innerHTML = `
+            <tr>
+                <td colspan="7" class="no-data">
+                    ${escapeHTML(error.message)}
+                </td>
+            </tr>`;
+
+    }
+}
+
+initializeDepartmentTimetable();
+
 </script>
 
 </body>

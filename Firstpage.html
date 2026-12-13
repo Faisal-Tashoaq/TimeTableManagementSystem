@@ -600,7 +600,7 @@ body {
                 <i class="fa-solid fa-chalkboard-user"></i> Staff Login
             </h3>
             <input type="text" placeholder="Enter Staff ID / Name (e.g. RS)" required>
-            <input type="password" placeholder="Enter Password (default: staffbgsbu@123)" required>
+            <input type="password" placeholder="Enter Password (default: staffbgsbu@12)" required>
             <button type="submit">Login as Staff</button>
         </form>
 
@@ -646,8 +646,10 @@ function closeLogin() {
 }
 
 // ROLE-BASED LOGIN WITH PASSWORD VERIFICATION
-function loginUser(event, role) {
+
+async function loginUser(event, role) {
     event.preventDefault();
+
     const form = event.currentTarget;
 
     if (!form.checkValidity()) {
@@ -655,39 +657,52 @@ function loginUser(event, role) {
         return;
     }
 
-    const inputs = form.querySelectorAll('input');
-    const userInput = inputs[0].value.trim();
-    const passwordInput = inputs[1].value;
+    const inputs = form.querySelectorAll("input");
+    const username = inputs[0].value.trim();
+    const password = inputs[1].value;
 
-    if (role === "Admin") {
-        const savedAdminPass = localStorage.getItem("adminDemoPassword") || "admin@123";
-        const altAdminPass = "admin123";
+    const loginButton = form.querySelector('button[type="submit"]');
 
-        if (passwordInput !== savedAdminPass && passwordInput !== altAdminPass && passwordInput !== "admin@123") {
-            alert("Incorrect Admin Password! (Default is admin@123)");
+    if (loginButton) loginButton.disabled = true;
+
+    try {
+        const response = await fetch("auth/login.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                role: role.toLowerCase(),
+                username: username,
+                password: password
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            alert(data.message || "Login failed. Check your username and password.");
             return;
         }
-        window.location.href = "admin-dashboard.html";
-    } 
-    else if (role === "Staff") {
-        const savedStaffPass = localStorage.getItem("staffPassword_" + userInput) || "staffbgsbu@123";
-        if (passwordInput !== savedStaffPass) {
-            alert("Incorrect Password! Default password for new staff is staffbgsbu@123");
-            return;
+
+        if (role === "Admin") {
+            window.location.href = "admin-dashboard.php";
         }
-        localStorage.setItem("currentStaffUser", userInput);
-        window.location.href = "staff-dashboard.html";
-    } 
-    else if (role === "Student") {
-        const savedStudentPass = localStorage.getItem("studentPassword_" + userInput) || "bgsbu@123";
-        if (passwordInput !== savedStudentPass) {
-            alert("Incorrect Password! Default password for students is bgsbu@123");
-            return;
+        else if (role === "Staff") {
+            window.location.href = "staff-dashboard.php";
         }
-        localStorage.setItem("currentStudentUser", userInput);
-        window.location.href = "student-dashboard.html";
+        else if (role === "Student") {
+            window.location.href = "student-dashboard.php";
+        }
+
+    } catch (error) {
+        console.error("Login error:", error);
+        alert("Unable to connect to the server. Check XAMPP Apache and MySQL.");
+    } finally {
+        if (loginButton) loginButton.disabled = false;
     }
 }
+
 
 // Sidebar active menu
 let sidebarLinks = document.querySelectorAll(".sidebar a");

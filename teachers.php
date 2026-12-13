@@ -1,3 +1,7 @@
+<?php
+require_once __DIR__ . '/includes/page_guard.php';
+require_role(['admin']);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -317,21 +321,23 @@ th {
     </div>
 </header>
 
+
 <!-- SIDEBAR -->
 <aside class="sidebar">
     <h3>Main Menu</h3>
-    <a href="admin-dashboard.html"><i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
-    <a href="teachers.html" class="active"><i class="fa-solid fa-users"></i><span>Teachers</span></a>
-    <a href="subjects.html"><i class="fa-solid fa-book"></i><span>Subjects</span></a>
-    <a href="classes.html"><i class="fa-solid fa-graduation-cap"></i><span>Classes</span></a>
-    <a href="classrooms.html"><i class="fa-solid fa-door-open"></i><span>Classrooms</span></a>
-    <a href="students.html"><i class="fa-solid fa-user-graduate"></i><span>Students</span></a>
-    <a href="timetable.html"><i class="fa-regular fa-calendar-days"></i><span>Timetable</span></a>
+    <a href="admin-dashboard.php"><i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
+    <a href="teachers.php" class="active"><i class="fa-solid fa-users"></i><span>Teachers</span></a>
+    <a href="subjects.php"><i class="fa-solid fa-book"></i><span>Subjects</span></a>
+    <a href="classes.php"><i class="fa-solid fa-graduation-cap"></i><span>Classes</span></a>
+    <a href="classrooms.php"><i class="fa-solid fa-door-open"></i><span>Classrooms</span></a>
+    <a href="students.php"><i class="fa-solid fa-user-graduate"></i><span>Students</span></a>
+    <a href="timetable.php"><i class="fa-regular fa-calendar-days"></i><span>Timetable</span></a>
 
     <h3>Account</h3>
-    <a href="profile.html"><i class="fa-solid fa-user-gear"></i><span>Profile / Settings</span></a>
-    <a href="Firstpage.html" class="logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
+    <a href="profile.php"><i class="fa-solid fa-user-gear"></i><span>Profile / Settings</span></a>
+    <a href="auth/logout.php" class="logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
 </aside>
+
 
 <!-- MAIN CONTENT -->
 <main class="main">
@@ -435,118 +441,250 @@ th {
 
 </main>
 
+
 <script>
-let teachers = JSON.parse(localStorage.getItem("teachers")) || [];
-let editIndex = -1;
+let teachers = [];
+let editId = null;
+
 const form = document.getElementById("teacherForm");
 
-function displayTeachers() {
-    const table = document.getElementById("teachersTable");
-    const search = document.getElementById("searchInput").value.toLowerCase();
-    table.innerHTML = "";
+// API request helper
+async function apiRequest(entity, action, data = null) {
+    const options = {
+        method: data ? "POST" : "GET",
+        headers: {
+            "Content-Type": "application/json"
+        }
+    };
 
-    const filtered = teachers
-        .map((item, index) => ({ ...item, originalIndex: index }))
-        .filter(item => Object.values(item).some(val => String(val).toLowerCase().includes(search)));
+    if (data) {
+        options.body = JSON.stringify({
+            entity,
+            action,
+            ...data
+        });
+    }
 
-    filtered.forEach(item => {
-        const row = document.createElement("tr");
-        row.innerHTML = `
-            <td><strong>${item.id}</strong></td>
-            <td>${item.name}</td>
-            <td>${item.department}</td>
-            <td>${item.email}</td>
-            <td><code>staffbgsbu@123</code></td>
-            <td>
-                <button class="action-btn edit-btn" onclick="editTeacher(${item.originalIndex})" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
-                <button class="action-btn delete-btn" onclick="deleteTeacher(${item.originalIndex})" title="Delete"><i class="fa-solid fa-trash"></i></button>
-            </td>
-        `;
-        table.appendChild(row);
-    });
+    const response = await fetch(
+        data
+            ? "api.php"
+            : `api.php?entity=${entity}&action=${action}`,
+        options
+    );
 
-    document.getElementById("recordCount").textContent = `${filtered.length} records`;
-    document.getElementById("totalTeachers").textContent = teachers.length;
-    document.getElementById("totalDepartments").textContent = new Set(teachers.map(t => t.department)).size;
+    const result = await response.json();
 
-    if (filtered.length === 0) {
-        const row = document.createElement("tr");
-        row.innerHTML = `<td colspan="6" class="no-data">No teachers found.</td>`;
-        table.appendChild(row);
+    if (!response.ok || !result.success) {
+        throw new Error(result.message || "Something went wrong.");
+    }
+
+    return result;
+}
+
+// Prevent HTML injection in table values
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+// Load teachers from MySQL
+async function loadTeachers() {
+    try {
+        const result = await apiRequest("teachers", "list");
+        teachers = result.data || [];
+        displayTeachers();
+    } catch (error) {
+        alert("Unable to load teachers: " + error.message);
     }
 }
 
-form.addEventListener("submit", function(event) {
+// Display teachers
+function displayTeachers() {
+    const table = document.getElementById("teachersTable");
+    const search = document.getElementById("searchInput").value.toLowerCase();
+
+    table.innerHTML = "";
+
+    const filtered = teachers.filter(item =>
+        Object.values(item).some(value =>
+            String(value ?? "").toLowerCase().includes(search)
+        )
+    );
+
+    filtered.forEach(item => {
+        const row = document.createElement("tr");
+
+        row.innerHTML = `
+            <td><strong>${escapeHTML(item.teacher_id)}</strong></td>
+            <td>${escapeHTML(item.name)}</td>
+            <td>${escapeHTML(item.department)}</td>
+            <td>${escapeHTML(item.email || "")}</td>
+            <td><span>Set during account creation</span></td>
+            <td>
+                <button class="action-btn edit-btn"
+                    onclick="editTeacher(${Number(item.id)})"
+                    title="Edit">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+
+                <button class="action-btn delete-btn"
+                    onclick="deleteTeacher(${Number(item.id)})"
+                    title="Delete">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+            </td>
+        `;
+
+        table.appendChild(row);
+    });
+
+    document.getElementById("recordCount").textContent =
+        `${filtered.length} records`;
+
+    document.getElementById("totalTeachers").textContent =
+        teachers.length;
+
+    document.getElementById("totalDepartments").textContent =
+        new Set(teachers.map(t => t.department)).size;
+
+    if (filtered.length === 0) {
+        table.innerHTML =
+            `<tr><td colspan="6" class="no-data">No teachers found.</td></tr>`;
+    }
+}
+
+// Add or update teacher
+form.addEventListener("submit", async function(event) {
     event.preventDefault();
+
     const name = document.getElementById("teacherName").value.trim();
-    const id = document.getElementById("teacherId").value.trim();
+    const teacherId = document.getElementById("teacherId").value.trim();
     const department = document.getElementById("department").value.trim();
     const email = document.getElementById("email").value.trim();
     const phone = document.getElementById("phone").value.trim();
 
-    const teacherObj = { name, id, department, email, phone };
+    const teacherData = {
+        id: editId || 0,
+        name,
+        teacherId,
+        department,
+        email,
+        phone
+    };
 
-    if (editIndex === -1) {
-        teachers.push(teacherObj);
-        alert("Teacher added successfully! Default password is set to staffbgsbu@123");
-    } else {
-        teachers[editIndex] = teacherObj;
-        alert("Teacher updated successfully!");
-        editIndex = -1;
-        document.getElementById("formTitle").textContent = "Add New Teacher";
-        document.getElementById("submitBtn").innerHTML = '<i class="fa-solid fa-plus"></i> Add Teacher & Set Default Password';
-    }
+    try {
+        const result = await apiRequest(
+            "teachers",
+            "save",
+            teacherData
+        );
 
-    localStorage.setItem("teachers", JSON.stringify(teachers));
-
-    // Automatically assign default password if not already set
-    const staffKey1 = "staffPassword_" + id;
-    const staffKey2 = "staffPassword_" + name + " (" + id + ")";
-    if (!localStorage.getItem(staffKey1)) localStorage.setItem(staffKey1, "staffbgsbu@123");
-    if (!localStorage.getItem(staffKey2)) localStorage.setItem(staffKey2, "staffbgsbu@123");
-
-    form.reset();
-    displayTeachers();
-});
-
-function editTeacher(index) {
-    const item = teachers[index];
-    document.getElementById("teacherName").value = item.name;
-    document.getElementById("teacherId").value = item.id;
-    document.getElementById("department").value = item.department;
-    document.getElementById("email").value = item.email;
-    document.getElementById("phone").value = item.phone || "";
-    
-    editIndex = index;
-    document.getElementById("formTitle").textContent = "Edit Teacher";
-    document.getElementById("submitBtn").innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Update Teacher';
-    window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-function deleteTeacher(index) {
-    if (confirm("Are you sure you want to delete this teacher?")) {
-        teachers.splice(index, 1);
-        localStorage.setItem("teachers", JSON.stringify(teachers));
-        if (editIndex === index) {
-            editIndex = -1;
-            form.reset();
-            document.getElementById("formTitle").textContent = "Add New Teacher";
-            document.getElementById("submitBtn").innerHTML = '<i class="fa-solid fa-plus"></i> Add Teacher & Set Default Password';
+        if (editId === null && result.initial_password) {
+            alert(
+                "Teacher added successfully!\n\n" +
+                "Teacher ID: " + teacherId + "\n" +
+                "One-time password: " + result.initial_password +
+                "\n\nGive this password securely to the teacher. " +
+                "Ask them to change it after logging in."
+            );
+        } else {
+            alert(result.message || "Teacher updated successfully!");
         }
-        displayTeachers();
+
+        form.reset();
+        editId = null;
+
+        document.getElementById("formTitle").textContent =
+            "Add New Teacher";
+
+        document.getElementById("submitBtn").innerHTML =
+            '<i class="fa-solid fa-plus"></i> Add Teacher & Set Default Password';
+
+        await loadTeachers();
+
+    } catch (error) {
+        alert("Error: " + error.message);
+    }
+});
+
+// Edit teacher
+function editTeacher(id) {
+    const item = teachers.find(t => Number(t.id) === Number(id));
+
+    if (!item) return;
+
+    document.getElementById("teacherName").value = item.name;
+    document.getElementById("teacherId").value = item.teacher_id;
+    document.getElementById("department").value = item.department;
+    document.getElementById("email").value = item.email || "";
+    document.getElementById("phone").value = item.phone || "";
+
+    editId = item.id;
+
+    document.getElementById("formTitle").textContent =
+        "Edit Teacher";
+
+    document.getElementById("submitBtn").innerHTML =
+        '<i class="fa-solid fa-floppy-disk"></i> Update Teacher';
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+}
+
+// Delete teacher
+async function deleteTeacher(id) {
+    if (!confirm("Are you sure you want to delete this teacher?")) {
+        return;
+    }
+
+    try {
+        const result = await apiRequest(
+            "teachers",
+            "delete",
+            { id }
+        );
+
+        alert(result.message || "Teacher deleted successfully!");
+
+        if (Number(editId) === Number(id)) {
+            form.reset();
+            editId = null;
+        }
+
+        await loadTeachers();
+
+    } catch (error) {
+        alert("Error: " + error.message);
     }
 }
 
+// Reset form
 form.addEventListener("reset", function() {
-    editIndex = -1;
-    document.getElementById("formTitle").textContent = "Add New Teacher";
-    document.getElementById("submitBtn").innerHTML = '<i class="fa-solid fa-plus"></i> Add Teacher & Set Default Password';
+    editId = null;
+
+    document.getElementById("formTitle").textContent =
+        "Add New Teacher";
+
+    document.getElementById("submitBtn").innerHTML =
+        '<i class="fa-solid fa-plus"></i> Add Teacher & Set Default Password';
 });
 
-document.getElementById("searchInput").addEventListener("input", displayTeachers);
+// Search
+document.getElementById("searchInput")
+    .addEventListener("input", displayTeachers);
 
-displayTeachers();
+// Initial database loading
+loadTeachers();
+
 </script>
+
 
 </body>
 </html>

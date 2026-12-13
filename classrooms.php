@@ -1,3 +1,7 @@
+<?php
+require_once __DIR__ . '/includes/page_guard.php';
+require_role(['admin']);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -98,20 +102,22 @@ td { color: #425b7a; }
     <div class="admin-info"><i class="fa-solid fa-circle-user"></i> <span>Administrator</span></div>
 </header>
 
+
 <aside class="sidebar">
     <h3>Main Menu</h3>
-    <a href="admin-dashboard.html"><i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
-    <a href="teachers.html"><i class="fa-solid fa-users"></i><span>Teachers</span></a>
-    <a href="subjects.html"><i class="fa-solid fa-book"></i><span>Subjects</span></a>
-    <a href="classes.html"><i class="fa-solid fa-graduation-cap"></i><span>Classes</span></a>
-    <a href="classrooms.html" class="active"><i class="fa-solid fa-door-open"></i><span>Classrooms</span></a>
-    <a href="students.html"><i class="fa-solid fa-user-graduate"></i><span>Students</span></a>
-    <a href="timetable.html"><i class="fa-regular fa-calendar-days"></i><span>Timetable</span></a>
+    <a href="admin-dashboard.php"><i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
+    <a href="teachers.php"><i class="fa-solid fa-users"></i><span>Teachers</span></a>
+    <a href="subjects.php"><i class="fa-solid fa-book"></i><span>Subjects</span></a>
+    <a href="classes.php"><i class="fa-solid fa-graduation-cap"></i><span>Classes</span></a>
+    <a href="classrooms.php" class="active"><i class="fa-solid fa-door-open"></i><span>Classrooms</span></a>
+    <a href="students.php"><i class="fa-solid fa-user-graduate"></i><span>Students</span></a>
+    <a href="timetable.php"><i class="fa-regular fa-calendar-days"></i><span>Timetable</span></a>
 
     <h3>Account</h3>
-    <a href="profile.html"><i class="fa-solid fa-user-gear"></i><span>Profile / Settings</span></a>
-    <a href="Firstpage.html" class="logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
+    <a href="profile.php"><i class="fa-solid fa-user-gear"></i><span>Profile / Settings</span></a>
+    <a href="auth/logout.php" class="logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
 </aside>
+
 
 <main class="main">
     <div class="page-heading">
@@ -192,101 +198,224 @@ td { color: #425b7a; }
     </section>
 </main>
 
+
 <script>
-let classrooms = JSON.parse(localStorage.getItem("classrooms")) || [];
-let editIndex = -1;
+let classrooms = [];
+let editId = null;
+
 const form = document.getElementById("classroomForm");
+
+async function apiRequest(action, method = "GET", data = {}) {
+    const url = `api.php?entity=classrooms&action=${action}`;
+
+    const options = {
+        method,
+        credentials: "same-origin",
+        headers: {}
+    };
+
+    if (method === "POST") {
+        options.headers["Content-Type"] = "application/json";
+        options.body = JSON.stringify({
+            entity: "classrooms",
+            action,
+            ...data
+        });
+    }
+
+    const response = await fetch(url, options);
+    const result = await response.json();
+
+    if (!response.ok || result.success === false) {
+        throw new Error(result.message || "Something went wrong.");
+    }
+
+    return result;
+}
 
 function displayClassrooms() {
     const table = document.getElementById("classroomsTable");
     const search = document.getElementById("searchInput").value.toLowerCase();
+
     table.innerHTML = "";
 
-    const filtered = classrooms
-        .map((item, index) => ({ ...item, originalIndex: index }))
-        .filter(item => Object.values(item).some(val => String(val).toLowerCase().includes(search)));
+    const filtered = classrooms.filter(item =>
+        [item.roomName, item.building, item.roomType, item.capacity]
+            .some(value => String(value).toLowerCase().includes(search))
+    );
 
-    let totalCap = 0;
     filtered.forEach(item => {
-        totalCap += Number(item.capacity || 0);
         const row = document.createElement("tr");
+
         row.innerHTML = `
             <td><strong>${item.roomName}</strong></td>
             <td>${item.building}</td>
             <td>${item.roomType}</td>
             <td>${item.capacity}</td>
             <td>
-                <button class="action-btn edit-btn" onclick="editClassroom(${item.originalIndex})" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
-                <button class="action-btn delete-btn" onclick="deleteClassroom(${item.originalIndex})" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                <button class="action-btn edit-btn"
+                    onclick="editClassroom(${item.id})" title="Edit">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+                <button class="action-btn delete-btn"
+                    onclick="deleteClassroom(${item.id})" title="Delete">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
             </td>
         `;
+
         table.appendChild(row);
     });
 
-    document.getElementById("recordCount").textContent = `${filtered.length} records`;
+    document.getElementById("recordCount").textContent =
+        `${filtered.length} records`;
+
     document.getElementById("totalRooms").textContent = classrooms.length;
-    document.getElementById("totalCapacity").textContent = classrooms.reduce((acc, r) => acc + Number(r.capacity || 0), 0);
+
+    document.getElementById("totalCapacity").textContent =
+        classrooms.reduce((total, room) => total + Number(room.capacity || 0), 0);
+
+    document.getElementById("totalTypes").textContent =
+        new Set(classrooms.map(room => room.roomType)).size;
 
     if (filtered.length === 0) {
-        table.innerHTML = `<tr><td colspan="5" class="no-data">No classrooms found.</td></tr>`;
+        table.innerHTML =
+            `<tr><td colspan="5" class="no-data">No classrooms found.</td></tr>`;
     }
 }
 
-form.addEventListener("submit", function(e) {
+async function loadClassrooms() {
+    try {
+        const result = await apiRequest("list");
+        classrooms = result.data || [];
+
+        // Transfer existing browser classrooms if MySQL is empty.
+        const oldClassrooms =
+            JSON.parse(localStorage.getItem("classrooms") || "[]");
+
+        if (classrooms.length === 0 && oldClassrooms.length > 0) {
+            for (const room of oldClassrooms) {
+                const capacity = Number(room.capacity);
+
+                if (!room.roomName || !room.building ||
+                    !["Classroom", "Laboratory", "Seminar Hall"].includes(room.roomType) ||
+                    !Number.isInteger(capacity) || capacity < 1) {
+                    throw new Error("An existing classroom has invalid details. Please check it.");
+                }
+
+                await apiRequest("save", "POST", {
+                    roomName: room.roomName,
+                    building: room.building,
+                    roomType: room.roomType,
+                    capacity
+                });
+            }
+
+            localStorage.removeItem("classrooms");
+
+            const updated = await apiRequest("list");
+            classrooms = updated.data || [];
+
+            alert("Your existing classrooms have been transferred to MySQL.");
+        }
+
+        displayClassrooms();
+
+    } catch (error) {
+        alert("Could not load classrooms: " + error.message);
+    }
+}
+
+form.addEventListener("submit", async function(e) {
     e.preventDefault();
+
     const roomName = document.getElementById("roomName").value.trim();
     const building = document.getElementById("building").value.trim();
     const roomType = document.getElementById("roomType").value;
-    const capacity = document.getElementById("capacity").value.trim();
+    const capacity = Number(document.getElementById("capacity").value);
 
-    const roomObj = { roomName, building, roomType, capacity };
-
-    if (editIndex === -1) {
-        classrooms.push(roomObj);
-        alert("Classroom added successfully!");
-    } else {
-        classrooms[editIndex] = roomObj;
-        alert("Classroom updated successfully!");
-        editIndex = -1;
-        document.getElementById("formTitle").textContent = "Add New Classroom";
-        document.getElementById("submitBtn").innerHTML = '<i class="fa-solid fa-plus"></i> Add Classroom';
+    if (!roomName || !building || !roomType ||
+        !Number.isInteger(capacity) || capacity < 1) {
+        alert("Please enter valid classroom details.");
+        return;
     }
 
-    localStorage.setItem("classrooms", JSON.stringify(classrooms));
-    form.reset();
-    displayClassrooms();
+    const button = document.getElementById("submitBtn");
+    button.disabled = true;
+
+    try {
+        const data = { roomName, building, roomType, capacity };
+
+        if (editId !== null) {
+            data.id = editId;
+        }
+
+        const result = await apiRequest("save", "POST", data);
+
+        alert(result.message || "Classroom saved successfully.");
+
+        editId = null;
+        form.reset();
+
+        document.getElementById("formTitle").textContent = "Add New Classroom";
+        button.innerHTML = '<i class="fa-solid fa-plus"></i> Add Classroom';
+
+        await loadClassrooms();
+
+    } catch (error) {
+        alert("Unable to save classroom: " + error.message);
+    } finally {
+        button.disabled = false;
+    }
 });
 
-function editClassroom(index) {
-    const item = classrooms[index];
-    document.getElementById("roomName").value = item.roomName;
-    document.getElementById("building").value = item.building;
-    document.getElementById("roomType").value = item.roomType;
-    document.getElementById("capacity").value = item.capacity;
+function editClassroom(id) {
+    const room = classrooms.find(r => Number(r.id) === Number(id));
 
-    editIndex = index;
+    if (!room) return;
+
+    document.getElementById("roomName").value = room.roomName;
+    document.getElementById("building").value = room.building;
+    document.getElementById("roomType").value = room.roomType;
+    document.getElementById("capacity").value = room.capacity;
+
+    editId = room.id;
+
     document.getElementById("formTitle").textContent = "Edit Classroom";
-    document.getElementById("submitBtn").innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Update Classroom';
+    document.getElementById("submitBtn").innerHTML =
+        '<i class="fa-solid fa-floppy-disk"></i> Update Classroom';
+
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function deleteClassroom(index) {
-    if (confirm("Are you sure you want to delete this classroom?")) {
-        classrooms.splice(index, 1);
-        localStorage.setItem("classrooms", JSON.stringify(classrooms));
-        if (editIndex === index) {
-            editIndex = -1;
-            form.reset();
-            document.getElementById("formTitle").textContent = "Add New Classroom";
-            document.getElementById("submitBtn").innerHTML = '<i class="fa-solid fa-plus"></i> Add Classroom';
-        }
-        displayClassrooms();
+async function deleteClassroom(id) {
+    if (!confirm("Are you sure you want to delete this classroom?")) return;
+
+    try {
+        const result = await apiRequest("delete", "POST", { id });
+
+        alert(result.message || "Classroom deleted successfully.");
+
+        await loadClassrooms();
+
+    } catch (error) {
+        alert("Unable to delete classroom: " + error.message);
     }
 }
 
+form.addEventListener("reset", function() {
+    editId = null;
+
+    document.getElementById("formTitle").textContent = "Add New Classroom";
+    document.getElementById("submitBtn").innerHTML =
+        '<i class="fa-solid fa-plus"></i> Add Classroom';
+});
+
 document.getElementById("searchInput").addEventListener("input", displayClassrooms);
-displayClassrooms();
+
+loadClassrooms();
 </script>
+
 
 </body>
 </html>

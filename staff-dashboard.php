@@ -1,3 +1,8 @@
+
+<?php
+require_once __DIR__ . '/includes/page_guard.php';
+require_role(['staff']);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -234,7 +239,8 @@ body {
     table-layout: fixed;
 }
 
-.matrix-table th, .matrix-table td {
+.matrix-table th,
+.matrix-table td {
     border: 1px solid #e2eaf4;
     vertical-align: middle;
     width: 14.28%;
@@ -243,7 +249,8 @@ body {
     font-size: 12px;
 }
 
-.matrix-table th:first-child, .matrix-table td:first-child {
+.matrix-table th:first-child,
+.matrix-table td:first-child {
     width: 150px;
     font-weight: 700;
     color: #183d68;
@@ -271,10 +278,12 @@ body {
     .topbar, .sidebar, .page-heading, .summary, .print-btn {
         display: none !important;
     }
+
     .main {
         margin: 0;
         padding: 0;
     }
+
     .panel {
         border: none;
         padding: 0;
@@ -301,30 +310,35 @@ body {
         <i class="fa-regular fa-calendar-days"></i>
         Timetable Management
     </div>
+
     <div class="admin-info">
         <i class="fa-solid fa-circle-user"></i>
-        <span id="loggedInStaffName">Staff Member</span>
+        <span id="loggedInStaffName">Loading...</span>
     </div>
 </header>
 
 <!-- SIDEBAR -->
 <aside class="sidebar">
     <h3>Main Menu</h3>
-    <a href="staff-dashboard.html" class="active">
+
+    <a href="staff-dashboard.php" class="active">
         <i class="fa-solid fa-gauge"></i>
         <span>My Timetable</span>
     </a>
-    <a href="staff-department-timetable.html">
+
+    <a href="staff-department-timetable.php">
         <i class="fa-solid fa-building-columns"></i>
         <span>Department Timetable</span>
     </a>
 
     <h3>Account</h3>
-    <a href="staff-profile.html">
+
+    <a href="staff-profile.php">
         <i class="fa-solid fa-user-gear"></i>
         <span>Profile / Settings</span>
     </a>
-    <a href="Firstpage.html" class="logout">
+
+    <a href="auth/logout.php" class="logout">
         <i class="fa-solid fa-right-from-bracket"></i>
         <span>Logout</span>
     </a>
@@ -336,18 +350,23 @@ body {
     <div class="page-heading">
         <div>
             <h1 id="pageTitle">My Teaching Schedule</h1>
-            <p id="staffClassSub">Welcome back! Here is your assigned teaching matrix.</p>
+            <p id="staffClassSub">
+                Welcome back! Here is your assigned teaching matrix.
+            </p>
         </div>
-        <div class="date-badge" id="currentDate">3 November 2026</div>
+
+        <div class="date-badge" id="currentDate"></div>
     </div>
 
     <!-- SUMMARY CARDS -->
     <section class="summary">
+
         <div class="summary-card">
             <div>
                 <h3>Total Weekly Lectures</h3>
                 <h2 id="totalLectures">0</h2>
             </div>
+
             <div class="summary-icon blue">
                 <i class="fa-solid fa-calendar-check"></i>
             </div>
@@ -358,6 +377,7 @@ body {
                 <h3>Active Teaching Days</h3>
                 <h2 id="totalDays">0</h2>
             </div>
+
             <div class="summary-icon green">
                 <i class="fa-solid fa-calendar-week"></i>
             </div>
@@ -368,23 +388,28 @@ body {
                 <h3>Assigned Classes</h3>
                 <h2 id="totalClasses">0</h2>
             </div>
+
             <div class="summary-icon purple">
                 <i class="fa-solid fa-graduation-cap"></i>
             </div>
         </div>
+
     </section>
 
     <!-- MATRIX TIMETABLE VIEW -->
     <section class="panel">
+
         <div class="panel-header">
             <h2 id="tableTitle">Teaching Schedule Matrix</h2>
+
             <button class="btn print-btn" onclick="window.print()">
                 <i class="fas fa-print"></i> Print Schedule
             </button>
         </div>
-        
+
         <div class="weekly-container">
             <table class="matrix-table">
+
                 <thead>
                     <tr>
                         <th>Time</th>
@@ -396,101 +421,257 @@ body {
                         <th>Saturday</th>
                     </tr>
                 </thead>
+
                 <tbody id="staffWeeklyTable">
                     <tr>
-                        <td colspan="7" class="no-data">Loading teaching schedule...</td>
+                        <td colspan="7" class="no-data">
+                            Loading teaching schedule...
+                        </td>
                     </tr>
                 </tbody>
+
             </table>
         </div>
+
     </section>
 
 </main>
 
 <script>
-const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const loggedInUser = localStorage.getItem("currentStaffUser") || "Rakesh Sir";
+const days = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+];
 
-function timeToMinutes(time) {
-    const match = time.match(/^(\d{1,2}):(\d{2})\s(AM|PM)$/);
-    if (!match) return NaN;
-    let hours = Number(match[1]);
-    const minutes = Number(match[2]);
-    const period = match[3];
-    if (period === "AM" && hours === 12) hours = 0;
-    if (period === "PM" && hours !== 12) hours += 12;
-    return hours * 60 + minutes;
+let loggedInUser = "";
+let staffEntries = [];
+
+// Convert MySQL time into readable time
+function formatTime(time) {
+    if (!time) return "";
+
+    const parts = time.split(":");
+    let hours = Number(parts[0]);
+    const minutes = parts[1] || "00";
+
+    const period = hours >= 12 ? "PM" : "AM";
+
+    hours = hours % 12 || 12;
+
+    return `${hours}:${minutes} ${period}`;
 }
 
-function loadStaffSchedule() {
-    const timetable = JSON.parse(localStorage.getItem("timetable")) || [];
+// Convert MySQL time into minutes
+function timeToMinutes(time) {
+    const parts = time.split(":");
+
+    return Number(parts[0]) * 60 + Number(parts[1]);
+}
+
+// Load logged-in teacher and timetable
+async function loadStaffSchedule() {
+
     const weeklyTable = document.getElementById("staffWeeklyTable");
+
+    try {
+
+        // Fetch logged-in user
+        const userResponse = await fetch(
+            "api.php?entity=me&action=get"
+        );
+
+        const userResult = await userResponse.json();
+
+        if (!userResponse.ok || !userResult.success) {
+            throw new Error(userResult.message || "Unable to load staff account.");
+        }
+
+        const user = userResult.data;
+
+        loggedInUser = user.full_name || user.username || "Staff Member";
+
+        // Display actual teacher name
+        document.getElementById("loggedInStaffName").textContent =
+            loggedInUser;
+
+        document.getElementById("pageTitle").textContent =
+            `Schedule for ${loggedInUser}`;
+
+        document.getElementById("staffClassSub").textContent =
+            "Welcome back! Here is your assigned teaching matrix.";
+
+        // Current date
+        document.getElementById("currentDate").textContent =
+            new Date().toLocaleDateString("en-GB", {
+                day: "numeric",
+                month: "long",
+                year: "numeric"
+            });
+
+        // Fetch timetable from MySQL
+        const timetableResponse = await fetch(
+            "api.php?entity=timetable&action=list"
+        );
+
+        const timetableResult = await timetableResponse.json();
+
+        if (!timetableResponse.ok || !timetableResult.success) {
+            throw new Error(
+                timetableResult.message || "Unable to load timetable."
+            );
+        }
+
+        // API already filters timetable entries for the logged-in staff user
+        staffEntries = timetableResult.data || [];
+
+        displayStaffSchedule();
+
+    } catch (error) {
+
+        console.error(error);
+
+        weeklyTable.innerHTML = `
+            <tr>
+                <td colspan="7" class="no-data">
+                    ${escapeHTML(error.message)}
+                </td>
+            </tr>
+        `;
+    }
+}
+
+// Escape dynamic text before inserting into HTML
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+// Display teacher timetable
+function displayStaffSchedule() {
+
+    const weeklyTable = document.getElementById("staffWeeklyTable");
+
     weeklyTable.innerHTML = "";
 
-    document.getElementById("loggedInStaffName").textContent = loggedInUser;
-    document.getElementById("pageTitle").textContent = `Schedule for ${loggedInUser}`;
+    // Summary cards
+    document.getElementById("totalLectures").textContent =
+        staffEntries.length;
 
-    // Filter timetable entries matching logged in staff member
-    const staffEntries = timetable.filter(item => {
-        if (!item.teacher) return false;
-        const tLower = item.teacher.toLowerCase();
-        const uLower = loggedInUser.toLowerCase();
-        return tLower.includes(uLower) || uLower.includes(tLower);
-    });
+    document.getElementById("totalDays").textContent =
+        new Set(staffEntries.map(item => item.day)).size;
 
-    document.getElementById("totalLectures").textContent = staffEntries.length;
-    document.getElementById("totalDays").textContent = new Set(staffEntries.map(item => item.day)).size;
-    document.getElementById("totalClasses").textContent = new Set(staffEntries.map(item => item.className)).size;
+    document.getElementById("totalClasses").textContent =
+        new Set(staffEntries.map(item => item.class_id)).size;
 
+    // No timetable entries
     if (staffEntries.length === 0) {
-        weeklyTable.innerHTML = `<tr><td colspan="7" class="no-data">No lectures scheduled for ${loggedInUser} yet.</td></tr>`;
+
+        weeklyTable.innerHTML = `
+            <tr>
+                <td colspan="7" class="no-data">
+                    No lectures scheduled for
+                    ${escapeHTML(loggedInUser)} yet.
+                </td>
+            </tr>
+        `;
+
         return;
     }
 
-    const slots = [...new Set(staffEntries.map(item => `${item.startTime} - ${item.endTime}`))].sort((a, b) => {
-        return timeToMinutes(a.split(" - ")[0]) - timeToMinutes(b.split(" - ")[0]);
+    // Generate unique time slots
+    const slots = [
+        ...new Set(
+            staffEntries.map(item =>
+                `${item.start_time} - ${item.end_time}`
+            )
+        )
+    ].sort((a, b) => {
+
+        return timeToMinutes(a.split(" - ")[0]) -
+               timeToMinutes(b.split(" - ")[0]);
+
     });
 
+    // Generate timetable rows
     slots.forEach(slot => {
+
         const row = document.createElement("tr");
 
+        const times = slot.split(" - ");
+
         const timeCell = document.createElement("td");
-        timeCell.textContent = slot;
+
+        timeCell.textContent =
+            `${formatTime(times[0])} - ${formatTime(times[1])}`;
+
         row.appendChild(timeCell);
 
         days.forEach(day => {
+
             const cell = document.createElement("td");
-            const match = staffEntries.find(item => item.day === day && `${item.startTime} - ${item.endTime}` === slot);
+
+            const match = staffEntries.find(item =>
+                item.day === day &&
+                `${item.start_time} - ${item.end_time}` === slot
+            );
 
             if (!match) {
+
                 cell.textContent = "—";
                 cell.style.color = "#b0bdcc";
+
             } else {
-                const subCode = match.subject ? match.subject.split(" - ")[0] : "Subject";
-                
-                // Extract short class name
-                let classShort = match.className || "Class";
+
+                const subjectCode =
+                    match.subject_code || "Subject";
+
+                let classShort = match.class_name || "Class";
+
                 if (classShort.includes("Semester")) {
                     const parts = classShort.split(" Semester ");
-                    classShort = `Sem ${parts[1] || ""}`.trim();
+
+                    classShort =
+                        `Sem ${parts[1] || ""}`.trim();
                 }
 
-                // Safe classroom text
-                let roomText = "";
-                if (match.classroom) {
-                    roomText = match.classroom.split(" (")[0];
-                }
+                const roomText = match.room_name || "";
 
-                cell.innerHTML = `<strong>${subCode}</strong><br><span style="font-size:11px; color:#168cff; font-weight:600;">${classShort}</span>${roomText ? `<br><span style="font-size:10px; color:#526b89;">(${roomText})</span>` : ""}`;
+                cell.innerHTML = `
+                    <strong>${escapeHTML(subjectCode)}</strong>
+                    <br>
+                    <span style="font-size:11px;color:#168cff;font-weight:600;">
+                        ${escapeHTML(classShort)}
+                    </span>
+                    ${roomText ? `
+                        <br>
+                        <span style="font-size:10px;color:#526b89;">
+                            (${escapeHTML(roomText)})
+                        </span>
+                    ` : ""}
+                `;
             }
+
             row.appendChild(cell);
+
         });
 
         weeklyTable.appendChild(row);
+
     });
 }
 
+// Start dashboard
 loadStaffSchedule();
+
 </script>
 
 </body>

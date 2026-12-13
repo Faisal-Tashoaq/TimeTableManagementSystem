@@ -1,3 +1,7 @@
+<?php
+require_once __DIR__ . '/includes/page_guard.php';
+require_role(['admin']);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -284,20 +288,22 @@ body {
 </header>
 
 <!-- SIDEBAR -->
+
 <aside class="sidebar">
     <h3>Main Menu</h3>
-    <a href="admin-dashboard.html"><i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
-    <a href="teachers.html"><i class="fa-solid fa-users"></i><span>Teachers</span></a>
-    <a href="subjects.html"><i class="fa-solid fa-book"></i><span>Subjects</span></a>
-    <a href="classes.html"><i class="fa-solid fa-graduation-cap"></i><span>Classes</span></a>
-    <a href="classrooms.html"><i class="fa-solid fa-door-open"></i><span>Classrooms</span></a>
-    <a href="students.html"><i class="fa-solid fa-user-graduate"></i><span>Students</span></a>
-    <a href="timetable.html"><i class="fa-regular fa-calendar-days"></i><span>Timetable</span></a>
+    <a href="admin-dashboard.php"><i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
+    <a href="teachers.php"><i class="fa-solid fa-users"></i><span>Teachers</span></a>
+    <a href="subjects.php"><i class="fa-solid fa-book"></i><span>Subjects</span></a>
+    <a href="classes.php"><i class="fa-solid fa-graduation-cap"></i><span>Classes</span></a>
+    <a href="classrooms.php"><i class="fa-solid fa-door-open"></i><span>Classrooms</span></a>
+    <a href="students.php"><i class="fa-solid fa-user-graduate"></i><span>Students</span></a>
+    <a href="timetable.php"><i class="fa-regular fa-calendar-days"></i><span>Timetable</span></a>
 
     <h3>Account</h3>
-    <a href="profile.html" class="active"><i class="fa-solid fa-user-gear"></i><span>Profile / Settings</span></a>
-    <a href="Firstpage.html" class="logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
+    <a href="profile.php" class="active"><i class="fa-solid fa-user-gear"></i><span>Profile / Settings</span></a>
+    <a href="auth/logout.php" class="logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
 </aside>
+
 
 <!-- MAIN CONTENT -->
 <main class="main">

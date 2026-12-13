@@ -1,3 +1,8 @@
+
+<?php
+require_once __DIR__ . '/includes/page_guard.php';
+require_role(['admin']);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,6 +12,9 @@
 
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<!-- Select2 CSS -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
 
 <style>
 * {
@@ -209,6 +217,59 @@ body {
     border-color: #168cff;
 }
 
+/* SEARCHABLE DROPDOWNS */
+.select2-container {
+    width: 100% !important;
+    font-family: 'Roboto', sans-serif;
+    font-size: 13px;
+}
+
+.select2-container .select2-selection--single {
+    height: 43px !important;
+    border: 1px solid #d6e0ec !important;
+    border-radius: 6px !important;
+    display: flex;
+    align-items: center;
+    background: white;
+}
+
+.select2-container--default .select2-selection--single
+.select2-selection__rendered {
+    color: #18365d;
+    padding-left: 12px;
+    line-height: 41px;
+}
+
+.select2-container--default .select2-selection--single
+.select2-selection__arrow {
+    height: 41px !important;
+    right: 8px;
+}
+
+.select2-container--default.select2-container--open
+.select2-selection--single {
+    border-color: #168cff !important;
+}
+
+.select2-dropdown {
+    border: 1px solid #d6e0ec;
+    border-radius: 6px;
+    z-index: 9999;
+}
+
+.select2-search--dropdown .select2-search__field {
+    padding: 9px;
+    border: 1px solid #d6e0ec;
+    border-radius: 5px;
+    outline: none;
+    font-family: 'Roboto', sans-serif;
+    font-size: 13px;
+}
+
+.select2-results__option {
+    padding: 9px 12px;
+}
+
 /* TIME INPUTS */
 .time-inputs {
     display: flex;
@@ -330,16 +391,9 @@ th {
     margin-bottom: 22px;
 }
 
-.matrix-controls select {
+.matrix-controls .select2-container {
     flex: 1;
     max-width: 450px;
-    padding: 12px;
-    border: 1px solid #d6e0ec;
-    border-radius: 6px;
-    outline: none;
-    font-size: 13px;
-    background: white;
-    color: #18365d;
 }
 
 .matrix-table {
@@ -420,7 +474,7 @@ th {
         align-items: stretch;
     }
 
-    .matrix-controls select {
+    .matrix-controls .select2-container {
         max-width: 100%;
     }
 }
@@ -445,17 +499,17 @@ th {
 <!-- SIDEBAR -->
 <aside class="sidebar">
     <h3>Main Menu</h3>
-    <a href="admin-dashboard.html"><i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
-    <a href="teachers.html"><i class="fa-solid fa-users"></i><span>Teachers</span></a>
-    <a href="subjects.html"><i class="fa-solid fa-book"></i><span>Subjects</span></a>
-    <a href="classes.html"><i class="fa-solid fa-graduation-cap"></i><span>Classes</span></a>
-    <a href="classrooms.html"><i class="fa-solid fa-door-open"></i><span>Classrooms</span></a>
-    <a href="students.html"><i class="fa-solid fa-user-graduate"></i><span>Students</span></a>
-    <a href="timetable.html" class="active"><i class="fa-regular fa-calendar-days"></i><span>Timetable</span></a>
+    <a href="admin-dashboard.php"><i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
+    <a href="teachers.php"><i class="fa-solid fa-users"></i><span>Teachers</span></a>
+    <a href="subjects.php"><i class="fa-solid fa-book"></i><span>Subjects</span></a>
+    <a href="classes.php"><i class="fa-solid fa-graduation-cap"></i><span>Classes</span></a>
+    <a href="classrooms.php"><i class="fa-solid fa-door-open"></i><span>Classrooms</span></a>
+    <a href="students.php"><i class="fa-solid fa-user-graduate"></i><span>Students</span></a>
+    <a href="timetable.php" class="active"><i class="fa-regular fa-calendar-days"></i><span>Timetable</span></a>
 
     <h3>Account</h3>
-    <a href="profile.html"><i class="fa-solid fa-user-gear"></i><span>Profile / Settings</span></a>
-    <a href="Firstpage.html" class="logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
+    <a href="profile.php"><i class="fa-solid fa-user-gear"></i><span>Profile / Settings</span></a>
+    <a href="auth/logout.php" class="logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
 </aside>
 
 <!-- MAIN CONTENT -->
@@ -500,6 +554,7 @@ th {
 
         <form id="timetableForm">
             <div class="form-grid">
+
                 <div class="form-group">
                     <label>Day</label>
                     <select id="day" required>
@@ -562,6 +617,7 @@ th {
                         </select>
                     </div>
                 </div>
+
             </div>
 
             <div class="form-buttons">
@@ -573,7 +629,7 @@ th {
         </form>
     </div>
 
-    <!-- TIMETABLE - CLASS WISE MATRIX -->
+    <!-- CLASS WISE MATRIX -->
     <div class="panel">
         <h2>Timetable - Class Wise</h2>
         <p>Select a class to view its weekly schedule matrix.</p>
@@ -582,6 +638,7 @@ th {
             <select id="matrixClassSelect">
                 <option value="">Select Class</option>
             </select>
+
             <button class="btn btn-primary" onclick="displayClassWiseMatrix()">
                 <i class="fas fa-eye"></i> View
             </button>
@@ -600,9 +657,12 @@ th {
                         <th>Saturday</th>
                     </tr>
                 </thead>
+
                 <tbody id="matrixTableBody">
                     <tr>
-                        <td colspan="7" class="no-data">Please select a class and click View to load the matrix schedule.</td>
+                        <td colspan="7" class="no-data">
+                            Please select a class and click View to load the matrix schedule.
+                        </td>
                     </tr>
                 </tbody>
             </table>
@@ -632,6 +692,7 @@ th {
                         <th>Actions</th>
                     </tr>
                 </thead>
+
                 <tbody id="timetableTable"></tbody>
             </table>
         </div>
@@ -639,18 +700,98 @@ th {
 
 </div>
 
+<!-- jQuery and Select2 -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
 <script>
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-let timetable = JSON.parse(localStorage.getItem("timetable")) || [];
-let editIndex = -1;
+
+let timetable = [];
+let subjects = [];
+let teachers = [];
+let classes = [];
+let classrooms = [];
+let editId = null;
+
 const form = document.getElementById("timetableForm");
 
-/* LOAD DROPDOWNS */
-function fillDropdown(id, items, getValue, getLabel) {
-    const select = document.getElementById(id);
-    const previousValue = select.value;
+// API CONNECTION
+async function apiRequest(entity, action = "list", method = "GET", data = {}) {
+    const url = `api.php?entity=${encodeURIComponent(entity)}&action=${encodeURIComponent(action)}`;
 
-    select.innerHTML = `<option value="">Select ${id === "className" ? "Class" : id.charAt(0).toUpperCase() + id.slice(1)}</option>`;
+    const options = { method };
+
+    if (method === "POST") {
+        options.headers = { "Content-Type": "application/json" };
+        options.body = JSON.stringify({ entity, action, ...data });
+    }
+
+    const response = await fetch(url, options);
+    const responseText = await response.text();
+
+    let result;
+
+    try {
+        result = JSON.parse(responseText);
+    } catch (error) {
+        console.error("Invalid server response:", responseText);
+        throw new Error("Server returned an invalid response. Check the PHP error log.");
+    }
+
+    if (!response.ok || result.success === false) {
+        throw new Error(result.message || "Something went wrong.");
+    }
+
+    return result.data ?? result;
+}
+
+// HTML SAFETY
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+// SEARCHABLE DROPDOWN INITIALIZATION
+function makeSearchableDropdown(selector, placeholder, searchPlaceholder) {
+
+    const dropdown = $(selector);
+
+    if (dropdown.hasClass("select2-hidden-accessible")) {
+        dropdown.select2("destroy");
+    }
+
+    dropdown.select2({
+        width: "100%",
+        placeholder: placeholder,
+        allowClear: true,
+        minimumResultsForSearch: 0
+    });
+
+    // Set search placeholder when dropdown opens
+    dropdown.on("select2:open", function() {
+        setTimeout(() => {
+            const searchField = document.querySelector(".select2-container--open .select2-search__field");
+
+            if (searchField) {
+                searchField.placeholder = searchPlaceholder;
+            }
+        }, 0);
+    });
+}
+
+// DROPDOWNS
+function fillDropdown(id, items, getValue, getLabel, placeholder) {
+
+    const select = document.getElementById(id);
+    const previous = select.value;
+
+    select.innerHTML = `<option value="">${placeholder}</option>`;
 
     items.forEach(item => {
         const option = document.createElement("option");
@@ -659,128 +800,174 @@ function fillDropdown(id, items, getValue, getLabel) {
         select.appendChild(option);
     });
 
-    if ([...select.options].some(option => option.value === previousValue)) {
-        select.value = previousValue;
+    if ([...select.options].some(option => option.value === previous)) {
+        select.value = previous;
     }
 }
 
-function loadDropdowns() {
-    const subjects = JSON.parse(localStorage.getItem("subjects")) || [];
-    const teachers = JSON.parse(localStorage.getItem("teachers")) || [];
-    const classes = JSON.parse(localStorage.getItem("classes")) || [];
-    const classrooms = JSON.parse(localStorage.getItem("classrooms")) || [];
+// LOAD DROPDOWNS
+async function loadDropdowns() {
+
+    [subjects, teachers, classes, classrooms] = await Promise.all([
+        apiRequest("subjects"),
+        apiRequest("teachers"),
+        apiRequest("classes"),
+        apiRequest("classrooms")
+    ]);
 
     fillDropdown(
         "subject",
         subjects,
+        item => item.id,
         item => `${item.code} - ${item.name}`,
-        item => `${item.code} - ${item.name}`
+        "Select Subject"
     );
 
     fillDropdown(
         "teacher",
         teachers,
-        item => `${item.name} (${item.id})`,
-        item => `${item.name} (${item.id})`
+        item => item.id,
+        item => `${item.name} (${item.teacher_id})`,
+        "Select Teacher"
     );
 
     fillDropdown(
         "className",
         classes,
+        item => item.id,
         item => `${item.department} Semester ${item.semester} - ${item.section}`,
-        item => `${item.department} Semester ${item.semester} - ${item.section}`
+        "Select Class"
     );
 
     fillDropdown(
         "classroom",
         classrooms,
+        item => item.id,
         item => `${item.roomName} (${item.building})`,
-        item => `${item.roomName} (${item.building})`
+        "Select Classroom"
     );
 
     fillDropdown(
         "matrixClassSelect",
         classes,
+        item => item.id,
         item => `${item.department} Semester ${item.semester} - ${item.section}`,
-        item => `${item.department} Semester ${item.semester} - ${item.section}`
+        "Select Class"
     );
+
+    // INITIALIZE SEARCHABLE DROPDOWNS
+    makeSearchableDropdown("#subject", "Select Subject", "Search subject...");
+    makeSearchableDropdown("#teacher", "Select Teacher", "Search teacher...");
+    makeSearchableDropdown("#className", "Select Class", "Search class...");
+    makeSearchableDropdown("#classroom", "Select Classroom", "Search classroom...");
+    makeSearchableDropdown("#matrixClassSelect", "Select Class", "Search class...");
 }
 
-/* TIME FUNCTIONS */
+// TIME FUNCTIONS
 function timeToMinutes(time) {
-    const match = time.match(/^(\d{1,2}):(\d{2})\s(AM|PM)$/);
-    if (!match) return NaN;
+    const parts = String(time).slice(0, 5).split(":").map(Number);
 
-    let hours = Number(match[1]);
-    const minutes = Number(match[2]);
-    const period = match[3];
+    if (parts.length !== 2 ||
+        !Number.isFinite(parts[0]) ||
+        !Number.isFinite(parts[1])) {
+        return NaN;
+    }
 
-    if (hours < 1 || hours > 12 || minutes > 59) return NaN;
-
-    if (period === "AM" && hours === 12) hours = 0;
-    if (period === "PM" && hours !== 12) hours += 12;
-
-    return hours * 60 + minutes;
+    return parts[0] * 60 + parts[1];
 }
 
-function convertToStoredTime(inputId, periodId) {
+function get24HourTime(inputId, periodId) {
     const value = document.getElementById(inputId).value;
     const period = document.getElementById(periodId).value;
+
     if (!value) return "";
 
     let [hours, minutes] = value.split(":").map(Number);
 
-    if (hours > 12) {
-        hours -= 12;
-        document.getElementById(periodId).value = "PM";
-    } else if (hours === 0) {
-        hours = 12;
-        document.getElementById(periodId).value = "AM";
-    } else if (hours === 12) {
-        document.getElementById(periodId).value = "PM";
-    }
+    if (hours < 12 && period === "PM") hours += 12;
+    if (hours === 12 && period === "AM") hours = 0;
 
-    const finalPeriod = document.getElementById(periodId).value;
-    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")} ${finalPeriod}`;
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
-function setTimeInput(inputId, periodId, storedTime) {
-    const match = storedTime.match(/^(\d{1,2}):(\d{2})\s(AM|PM)$/);
-    if (!match) return;
+function formatDisplayTime(time) {
+    const [hours, minutes] = String(time).slice(0, 5).split(":").map(Number);
 
-    let hours = Number(match[1]);
-    const minutes = match[2];
-    const period = match[3];
+    const period = hours >= 12 ? "PM" : "AM";
+    const displayHour = hours % 12 || 12;
 
-    if (period === "AM" && hours === 12) hours = 0;
-    if (period === "PM" && hours !== 12) hours += 12;
+    return `${displayHour}:${String(minutes).padStart(2, "0")} ${period}`;
+}
 
-    document.getElementById(inputId).value = `${String(hours).padStart(2, "0")}:${minutes}`;
+function setTimeInput(inputId, periodId, time) {
+    const [hours, minutes] = String(time).slice(0, 5).split(":").map(Number);
+
+    const period = hours >= 12 ? "PM" : "AM";
+    const displayHour = hours % 12 || 12;
+
+    document.getElementById(inputId).value =
+        `${String(displayHour).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+
     document.getElementById(periodId).value = period;
 }
 
-/* DISPLAY TABLE */
+// LOAD TIMETABLE FROM MYSQL
+async function loadTimetable() {
+
+    const rows = await apiRequest("timetable");
+
+    timetable = rows.map(item => {
+
+        const subject = subjects.find(s => s.code === item.subject_code);
+        const teacher = teachers.find(t => t.teacher_id === item.teacher_code);
+
+        return {
+            id: Number(item.id),
+            day: item.day,
+            startTime: item.start_time.slice(0, 5),
+            endTime: item.end_time.slice(0, 5),
+            subjectId: subject ? Number(subject.id) : null,
+            teacherId: teacher ? Number(teacher.id) : null,
+            classId: Number(item.class_id),
+            classroomId: Number(item.classroom_id),
+            subject: item.subject,
+            teacher: item.teacher,
+            className: item.class_name,
+            classroom: item.classroom
+        };
+    });
+
+    displayTimetable();
+}
+
+// DISPLAY TIMETABLE
 function displayTimetable() {
+
     const table = document.getElementById("timetableTable");
     const search = document.getElementById("searchInput").value.toLowerCase();
 
     table.innerHTML = "";
 
     const filtered = timetable
-        .map((item, index) => ({ ...item, originalIndex: index }))
-        .filter(item => Object.values(item).some(value => String(value).toLowerCase().includes(search)))
+        .filter(item =>
+            Object.values(item).some(value =>
+                String(value ?? "").toLowerCase().includes(search)
+            )
+        )
         .sort((a, b) => {
             const dayDifference = days.indexOf(a.day) - days.indexOf(b.day);
-            if (dayDifference !== 0) return dayDifference;
-            return timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
+
+            return dayDifference ||
+                timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
         });
 
     filtered.forEach(item => {
+
         const row = document.createElement("tr");
 
         const values = [
             item.day,
-            `${item.startTime} - ${item.endTime}`,
+            `${formatDisplayTime(item.startTime)} - ${formatDisplayTime(item.endTime)}`,
             item.subject,
             item.teacher,
             item.className,
@@ -799,91 +986,305 @@ function displayTimetable() {
         editButton.className = "action-btn edit-btn";
         editButton.innerHTML = '<i class="fas fa-edit"></i>';
         editButton.title = "Edit";
-        editButton.addEventListener("click", () => editTimetable(item.originalIndex));
+        editButton.addEventListener("click", () => editTimetable(item.id));
 
         const deleteButton = document.createElement("button");
         deleteButton.className = "action-btn delete-btn";
         deleteButton.innerHTML = '<i class="fas fa-trash"></i>';
         deleteButton.title = "Delete";
-        deleteButton.addEventListener("click", () => deleteTimetable(item.originalIndex));
+        deleteButton.addEventListener("click", () => deleteTimetable(item.id));
 
         actionCell.append(editButton, deleteButton);
         row.appendChild(actionCell);
         table.appendChild(row);
     });
 
-    document.getElementById("recordCount").textContent = `${filtered.length} records`;
+    document.getElementById("recordCount").textContent =
+        `${filtered.length} records`;
 
     if (filtered.length === 0) {
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-        cell.colSpan = 7;
-        cell.className = "no-data";
-        cell.textContent = "No timetable entries found.";
-        row.appendChild(cell);
-        table.appendChild(row);
+        table.innerHTML = `
+            <tr>
+                <td colspan="7" class="no-data">No timetable entries found.</td>
+            </tr>`;
     }
 
     updateSummary();
 }
 
-/* SUMMARY CARDS */
+// SUMMARY
 function updateSummary() {
+
     document.getElementById("totalEntries").textContent = timetable.length;
-    document.getElementById("totalDays").textContent = new Set(timetable.map(item => item.day)).size;
-    document.getElementById("totalSubjects").textContent = new Set(timetable.map(item => item.subject)).size;
+
+    document.getElementById("totalDays").textContent =
+        new Set(timetable.map(item => item.day)).size;
+
+    document.getElementById("totalSubjects").textContent =
+        new Set(timetable.map(item => item.subject)).size;
 }
 
-/* CLASS WISE MATRIX VIEW */
+// CONFLICT CHECK
+function hasConflict(entry) {
+
+    const newStart = timeToMinutes(entry.startTime);
+    const newEnd = timeToMinutes(entry.endTime);
+
+    return timetable.some(item => {
+
+        if (item.id === editId) return false;
+        if (item.day !== entry.day) return false;
+
+        const oldStart = timeToMinutes(item.startTime);
+        const oldEnd = timeToMinutes(item.endTime);
+
+        const overlap = newStart < oldEnd && newEnd > oldStart;
+
+        return overlap && (
+            item.teacherId === entry.teacherId ||
+            item.classId === entry.classId ||
+            item.classroomId === entry.classroomId
+        );
+    });
+}
+
+// ADD / UPDATE TIMETABLE
+form.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const startTime = get24HourTime("startTime", "startPeriod");
+    const endTime = get24HourTime("endTime", "endPeriod");
+
+    const startMinutes = timeToMinutes(startTime);
+    const endMinutes = timeToMinutes(endTime);
+
+    if (!startTime || !endTime || endMinutes <= startMinutes) {
+        alert("Please select valid start and end times.");
+        return;
+    }
+
+    const entry = {
+        day: document.getElementById("day").value,
+        subjectId: Number(document.getElementById("subject").value),
+        teacherId: Number(document.getElementById("teacher").value),
+        classId: Number(document.getElementById("className").value),
+        classroomId: Number(document.getElementById("classroom").value),
+        startTime,
+        endTime
+    };
+
+    if (!entry.day || !entry.subjectId || !entry.teacherId ||
+        !entry.classId || !entry.classroomId) {
+        alert("Please select all timetable details.");
+        return;
+    }
+
+    if (hasConflict(entry)) {
+        alert("Timetable conflict! The teacher, classroom, or class is already scheduled during this time.");
+        return;
+    }
+
+    const payload = {
+        id: editId || 0,
+        day: entry.day,
+        subject_id: entry.subjectId,
+        teacher_id: entry.teacherId,
+        class_id: entry.classId,
+        classroom_id: entry.classroomId,
+        start_time: entry.startTime,
+        end_time: entry.endTime
+    };
+
+    const submitBtn = document.getElementById("submitBtn");
+    submitBtn.disabled = true;
+
+    try {
+
+        await apiRequest("timetable", "save", "POST", payload);
+
+        alert(editId ?
+            "Timetable updated successfully!" :
+            "Timetable saved successfully!"
+        );
+
+        editId = null;
+        form.reset();
+
+        submitBtn.innerHTML =
+            '<i class="fas fa-plus"></i> Add Timetable Entry';
+
+        await loadTimetable();
+
+        document.getElementById("matrixTableBody").innerHTML = `
+            <tr>
+                <td colspan="7" class="no-data">
+                    Please select a class and click View to load the matrix schedule.
+                </td>
+            </tr>`;
+
+    } catch (error) {
+        alert(error.message);
+    } finally {
+        submitBtn.disabled = false;
+    }
+});
+
+// EDIT TIMETABLE
+function editTimetable(id) {
+
+    const item = timetable.find(entry => entry.id === id);
+
+    if (!item) return;
+
+    editId = id;
+
+    document.getElementById("day").value = item.day;
+
+    // Update searchable dropdowns
+    $("#subject").val(item.subjectId || "").trigger("change");
+    $("#teacher").val(item.teacherId || "").trigger("change");
+    $("#className").val(item.classId).trigger("change");
+    $("#classroom").val(item.classroomId).trigger("change");
+
+    setTimeInput("startTime", "startPeriod", item.startTime);
+    setTimeInput("endTime", "endPeriod", item.endTime);
+
+    document.getElementById("submitBtn").innerHTML =
+        '<i class="fas fa-save"></i> Update Timetable Entry';
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+}
+
+// DELETE TIMETABLE
+async function deleteTimetable(id) {
+
+    if (!confirm("Are you sure you want to delete this timetable entry?")) {
+        return;
+    }
+
+    try {
+
+        await apiRequest("timetable", "delete", "POST", { id });
+
+        if (editId === id) {
+            editId = null;
+            form.reset();
+
+            document.getElementById("submitBtn").innerHTML =
+                '<i class="fas fa-plus"></i> Add Timetable Entry';
+        }
+
+        await loadTimetable();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+// RESET FORM
+form.addEventListener("reset", function() {
+
+    editId = null;
+
+    setTimeout(() => {
+
+        // Reset searchable dropdowns
+        $("#subject, #teacher, #className, #classroom")
+            .val("")
+            .trigger("change");
+
+        document.getElementById("submitBtn").innerHTML =
+            '<i class="fas fa-plus"></i> Add Timetable Entry';
+
+    }, 0);
+});
+
+// CLASS-WISE MATRIX
 function displayClassWiseMatrix() {
-    const selectedClass = document.getElementById("matrixClassSelect").value.trim().toLowerCase();
+
+    const selectedClass =
+        Number(document.getElementById("matrixClassSelect").value);
+
     const tbody = document.getElementById("matrixTableBody");
+
     tbody.innerHTML = "";
 
     if (!selectedClass) {
-        tbody.innerHTML = `<tr><td colspan="7" class="no-data">Please select a class from the dropdown first.</td></tr>`;
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="no-data">
+                    Please select a class first.
+                </td>
+            </tr>`;
         return;
     }
 
-    // Flexible matching: handles extra words, spacing, or slight naming variations
-    const classEntries = timetable.filter(item => {
-        if (!item.className) return false;
-        const itemStr = item.className.trim().toLowerCase();
-        const selStr = selectedClass;
+    const entries = timetable.filter(item =>
+        item.classId === selectedClass
+    );
 
-        return itemStr === selStr || itemStr.includes(selStr) || selStr.includes(itemStr);
-    });
-
-    if (classEntries.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="no-data">No scheduled classes found for this class.</td></tr>`;
+    if (!entries.length) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="no-data">
+                    No scheduled classes found for this class.
+                </td>
+            </tr>`;
         return;
     }
 
-    const slots = [...new Set(classEntries.map(item => `${item.startTime} - ${item.endTime}`))].sort((a, b) => {
-        return timeToMinutes(a.split(" - ")[0]) - timeToMinutes(b.split(" - ")[0]);
-    });
+    const slots = [...new Set(
+        entries.map(item => `${item.startTime}|${item.endTime}`)
+    )].sort((a, b) =>
+        timeToMinutes(a.split("|")[0]) -
+        timeToMinutes(b.split("|")[0])
+    );
 
     slots.forEach(slot => {
+
+        const [start, end] = slot.split("|");
+
         const row = document.createElement("tr");
 
         const timeCell = document.createElement("td");
-        timeCell.textContent = slot;
+
+        timeCell.textContent =
+            `${formatDisplayTime(start)} - ${formatDisplayTime(end)}`;
+
         row.appendChild(timeCell);
 
         days.forEach(day => {
+
             const cell = document.createElement("td");
-            const match = classEntries.find(item => item.day === day && `${item.startTime} - ${item.endTime}` === slot);
+
+            const match = entries.find(item =>
+                item.day === day &&
+                item.startTime === start &&
+                item.endTime === end
+            );
 
             if (!match) {
+
                 cell.textContent = "—";
                 cell.style.color = "#b0bdcc";
+
             } else {
-                const subCode = match.subject ? match.subject.split(" - ")[0] : "Subject";
-                const teacherName = match.teacher ? match.teacher.split(" (")[0] : "Teacher";
-                let roomText = match.classroom ? match.classroom.split(" (")[0] : "";
-                
-                cell.innerHTML = `<strong>${subCode} - ${teacherName}</strong>${roomText ? '<br><span style="font-size:11px; color:#526b89;">(' + roomText + ')</span>' : ''}`;
+
+                cell.innerHTML = `
+                    <strong>
+                        ${escapeHTML(match.subject.split(" - ")[0])}
+                        - ${escapeHTML(match.teacher.split(" (")[0])}
+                    </strong>
+                    <br>
+                    <span style="font-size:11px;color:#526b89;">
+                        (${escapeHTML(match.classroom.split(" (")[0])})
+                    </span>`;
             }
+
             row.appendChild(cell);
         });
 
@@ -891,133 +1292,27 @@ function displayClassWiseMatrix() {
     });
 }
 
-/* CHECK TIME CONFLICTS */
-function hasConflict(newEntry) {
-    const newStart = timeToMinutes(newEntry.startTime);
-    const newEnd = timeToMinutes(newEntry.endTime);
+// TIMETABLE LIST SEARCH
+document.getElementById("searchInput")
+    .addEventListener("input", displayTimetable);
 
-    return timetable.some((item, index) => {
-        if (index === editIndex) return false;
-        if (item.day !== newEntry.day) return false;
+// INITIAL LOAD
+async function initializeTimetable() {
 
-        const oldStart = timeToMinutes(item.startTime);
-        const oldEnd = timeToMinutes(item.endTime);
+    try {
 
-        const overlap = newStart < oldEnd && newEnd > oldStart;
-        const sameTeacher = item.teacher === newEntry.teacher;
-        const sameClassroom = item.classroom === newEntry.classroom;
-        const sameClass = item.className === newEntry.className;
+        await loadDropdowns();
+        await loadTimetable();
 
-        return overlap && (sameTeacher || sameClassroom || sameClass);
-    });
-}
+    } catch (error) {
 
-/* ADD / UPDATE ENTRY */
-form.addEventListener("submit", function(event) {
-    event.preventDefault();
+        console.error(error);
 
-    const startTime = convertToStoredTime("startTime", "startPeriod");
-    const endTime = convertToStoredTime("endTime", "endPeriod");
-
-    const startMinutes = timeToMinutes(startTime);
-    const endMinutes = timeToMinutes(endTime);
-
-    if (!startTime || !endTime || !Number.isFinite(startMinutes) || !Number.isFinite(endMinutes)) {
-        alert("Please select valid start and end times.");
-        return;
-    }
-
-    if (endMinutes <= startMinutes) {
-        alert("End time must be later than start time.");
-        return;
-    }
-
-    const entry = {
-        day: document.getElementById("day").value,
-        subject: document.getElementById("subject").value,
-        teacher: document.getElementById("teacher").value,
-        className: document.getElementById("className").value,
-        classroom: document.getElementById("classroom").value,
-        startTime: startTime,
-        endTime: endTime
-    };
-
-    if (hasConflict(entry)) {
-        alert("Timetable conflict! The teacher, classroom, or class is already scheduled during this time.");
-        return;
-    }
-
-    if (editIndex === -1) {
-        timetable.push(entry);
-        alert("Timetable entry added successfully!");
-    } else {
-        timetable[editIndex] = entry;
-        alert("Timetable entry updated successfully!");
-        editIndex = -1;
-    }
-
-    localStorage.setItem("timetable", JSON.stringify(timetable));
-
-    form.reset();
-    document.getElementById("submitBtn").innerHTML = '<i class="fas fa-plus"></i> Add Timetable Entry';
-
-    loadDropdowns();
-    displayTimetable();
-    displayClassWiseMatrix();
-});
-
-/* EDIT ENTRY */
-function editTimetable(index) {
-    const item = timetable[index];
-
-    document.getElementById("day").value = item.day;
-    document.getElementById("subject").value = item.subject;
-    document.getElementById("teacher").value = item.teacher;
-    document.getElementById("className").value = item.className;
-    document.getElementById("classroom").value = item.classroom;
-
-    setTimeInput("startTime", "startPeriod", item.startTime);
-    setTimeInput("endTime", "endPeriod", item.endTime);
-
-    editIndex = index;
-    document.getElementById("submitBtn").innerHTML = '<i class="fas fa-save"></i> Update Timetable Entry';
-
-    window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-/* DELETE ENTRY */
-function deleteTimetable(index) {
-    if (confirm("Are you sure you want to delete this timetable entry?")) {
-        timetable.splice(index, 1);
-        localStorage.setItem("timetable", JSON.stringify(timetable));
-
-        if (editIndex === index) {
-            editIndex = -1;
-            form.reset();
-            document.getElementById("submitBtn").innerHTML = '<i class="fas fa-plus"></i> Add Timetable Entry';
-        } else if (editIndex > index) {
-            editIndex--;
-        }
-
-        displayTimetable();
-        displayClassWiseMatrix();
+        alert("Could not load timetable data: " + error.message);
     }
 }
 
-/* RESET FORM */
-form.addEventListener("reset", function() {
-    editIndex = -1;
-    setTimeout(() => {
-        document.getElementById("submitBtn").innerHTML = '<i class="fas fa-plus"></i> Add Timetable Entry';
-    }, 0);
-});
-
-/* SEARCH */
-document.getElementById("searchInput").addEventListener("input", displayTimetable);
-
-/* INITIAL LOAD */
-loadDropdowns();
-displayTimetable();
+initializeTimetable();
 </script>
 
 </body>

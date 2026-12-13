@@ -1,3 +1,8 @@
+
+<?php
+require_once __DIR__ . '/includes/page_guard.php';
+require_role(['student']);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -262,7 +267,8 @@ body {
     table-layout: fixed;
 }
 
-.matrix-table th, .matrix-table td {
+.matrix-table th,
+.matrix-table td {
     border: 1px solid #e2eaf4;
     vertical-align: middle;
     width: 14.28%;
@@ -271,7 +277,8 @@ body {
     font-size: 12px;
 }
 
-.matrix-table th:first-child, .matrix-table td:first-child {
+.matrix-table th:first-child,
+.matrix-table td:first-child {
     width: 150px;
     font-weight: 700;
     color: #183d68;
@@ -296,13 +303,20 @@ body {
 
 /* PRINT STYLING */
 @media print {
-    .topbar, .sidebar, .page-heading, .class-selector-bar, .summary, .print-btn {
+    .topbar,
+    .sidebar,
+    .page-heading,
+    .class-selector-bar,
+    .summary,
+    .print-btn {
         display: none !important;
     }
+
     .main {
         margin: 0;
         padding: 0;
     }
+
     .panel {
         border: none;
         padding: 0;
@@ -312,7 +326,8 @@ body {
 /* RESPONSIVE */
 @media(max-width: 750px) {
     .sidebar { width: 65px; }
-    .sidebar h3, .sidebar a span { display: none; }
+    .sidebar h3,
+    .sidebar a span { display: none; }
     .sidebar a { text-align: center; padding: 16px 5px; }
     .sidebar a i { width: auto; }
     .main { margin-left: 65px; padding: 90px 15px 20px; }
@@ -329,6 +344,7 @@ body {
         <i class="fa-regular fa-calendar-days"></i>
         Timetable Management
     </div>
+
     <div class="admin-info">
         <i class="fa-solid fa-circle-user"></i>
         <span id="loggedInStudentName">Student</span>
@@ -338,17 +354,20 @@ body {
 <!-- SIDEBAR -->
 <aside class="sidebar">
     <h3>Main Menu</h3>
-    <a href="student-dashboard.html" class="active">
+
+    <a href="student-dashboard.php" class="active">
         <i class="fa-solid fa-gauge"></i>
         <span>My Timetable</span>
     </a>
 
     <h3>Account</h3>
-    <a href="student-profile.html">
+
+    <a href="student-profile.php">
         <i class="fa-solid fa-user-gear"></i>
         <span>Profile / Settings</span>
     </a>
-    <a href="Firstpage.html" class="logout">
+
+    <a href="auth/logout.php" class="logout">
         <i class="fa-solid fa-right-from-bracket"></i>
         <span>Logout</span>
     </a>
@@ -360,26 +379,37 @@ body {
     <div class="page-heading">
         <div>
             <h1>My Class Timetable</h1>
-            <p id="studentClassSub">Welcome back! Here is your scheduled weekly matrix.</p>
+            <p id="studentClassSub">
+                Welcome back! Here is your scheduled weekly matrix.
+            </p>
         </div>
-        <div class="date-badge" id="currentDate">3 November 2026</div>
+
+        <div class="date-badge" id="currentDate"></div>
     </div>
 
-    <!-- QUICK CLASS SELECTOR BAR -->
+    <!-- CLASS SELECTOR -->
     <section class="class-selector-bar">
-        <label for="dashboardClassSelect"><i class="fa-solid fa-filter"></i> Select Your Class Section:</label>
+
+        <label for="dashboardClassSelect">
+            <i class="fa-solid fa-filter"></i>
+            Your Assigned Class Section:
+        </label>
+
         <select id="dashboardClassSelect" onchange="changeStudentClass(this.value)">
-            <option value="">-- Choose your class section --</option>
+            <option value="">Loading your class...</option>
         </select>
+
     </section>
 
     <!-- SUMMARY CARDS -->
     <section class="summary">
+
         <div class="summary-card">
             <div>
                 <h3>Total Weekly Lectures</h3>
                 <h2 id="totalLectures">0</h2>
             </div>
+
             <div class="summary-icon blue">
                 <i class="fa-solid fa-calendar-check"></i>
             </div>
@@ -390,6 +420,7 @@ body {
                 <h3>Active Class Days</h3>
                 <h2 id="totalDays">0</h2>
             </div>
+
             <div class="summary-icon green">
                 <i class="fa-solid fa-calendar-week"></i>
             </div>
@@ -400,23 +431,30 @@ body {
                 <h3>Enrolled Subjects</h3>
                 <h2 id="totalSubjects">0</h2>
             </div>
+
             <div class="summary-icon purple">
                 <i class="fa-solid fa-book"></i>
             </div>
         </div>
+
     </section>
 
     <!-- MATRIX TIMETABLE VIEW -->
     <section class="panel">
+
         <div class="panel-header">
             <h2 id="tableTitle">Weekly Schedule Matrix</h2>
+
             <button class="btn print-btn" onclick="window.print()">
-                <i class="fas fa-print"></i> Print Schedule
+                <i class="fas fa-print"></i>
+                Print Schedule
             </button>
         </div>
-        
+
         <div class="weekly-container">
+
             <table class="matrix-table">
+
                 <thead>
                     <tr>
                         <th>Time</th>
@@ -428,144 +466,332 @@ body {
                         <th>Saturday</th>
                     </tr>
                 </thead>
+
                 <tbody id="studentWeeklyTable">
                     <tr>
-                        <td colspan="7" class="no-data">Please select your class section above to load your schedule.</td>
+                        <td colspan="7" class="no-data">
+                            Loading your timetable...
+                        </td>
                     </tr>
                 </tbody>
+
             </table>
+
         </div>
+
     </section>
 
 </main>
 
 <script>
-const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const loggedInRollNo = localStorage.getItem("currentStudentUser") || "";
-let students = JSON.parse(localStorage.getItem("students")) || [];
-let studentIndex = students.findIndex(s => s.rollNo.toLowerCase() === loggedInRollNo.toLowerCase());
-let student = studentIndex !== -1 ? students[studentIndex] : null;
 
+const days = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+];
+
+let studentTimetable = [];
+
+/* TIME CONVERSION */
 function timeToMinutes(time) {
-    const match = time.match(/^(\d{1,2}):(\d{2})\s(AM|PM)$/);
-    if (!match) return NaN;
-    let hours = Number(match[1]);
-    const minutes = Number(match[2]);
-    const period = match[3];
-    if (period === "AM" && hours === 12) hours = 0;
-    if (period === "PM" && hours !== 12) hours += 12;
-    return hours * 60 + minutes;
+    if (!time) return NaN;
+
+    const parts = time.split(":");
+
+    return Number(parts[0]) * 60 + Number(parts[1]);
 }
 
-function initDashboard() {
-    const timetable = JSON.parse(localStorage.getItem("timetable")) || [];
-    const classes = JSON.parse(localStorage.getItem("classes")) || [];
+/* FORMAT TIME */
+function formatTime(time) {
+    if (!time) return "";
+
+    const [hours, minutes] = time.split(":").map(Number);
+
+    const period = hours >= 12 ? "PM" : "AM";
+    const displayHour = hours % 12 || 12;
+
+    return `${displayHour}:${String(minutes).padStart(2, "0")} ${period}`;
+}
+
+/* HTML ESCAPE */
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+/* LOAD STUDENT DETAILS */
+async function loadStudentDetails() {
+
+    const response = await fetch("api.php?entity=me&action=get");
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success || !result.data) {
+        throw new Error(
+            result.message || "Unable to load student details."
+        );
+    }
+
+    const student = result.data;
+
+    document.getElementById("loggedInStudentName").textContent =
+        student.full_name || "Student";
+
+    return student;
+}
+
+/* LOAD STUDENT TIMETABLE */
+async function loadStudentTimetable() {
+
+    const response = await fetch(
+        "api.php?entity=timetable&action=list"
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+        throw new Error(
+            result.message || "Unable to load timetable."
+        );
+    }
+
+    studentTimetable = Array.isArray(result.data)
+        ? result.data
+        : [];
+
+    return studentTimetable;
+}
+
+/* POPULATE ASSIGNED CLASS */
+function populateStudentClass() {
+
     const select = document.getElementById("dashboardClassSelect");
-    
-    const classSet = new Set();
-    timetable.forEach(t => { if (t.className) classSet.add(t.className); });
-    classes.forEach(cls => {
-        classSet.add(`${cls.department} Semester ${cls.semester} - Section ${cls.section}`);
-    });
 
-    select.innerHTML = '<option value="">-- Choose your class section --</option>';
-    classSet.forEach(className => {
-        const opt = document.createElement("option");
-        opt.value = className;
-        opt.textContent = className;
-        select.appendChild(opt);
-    });
+    select.innerHTML = "";
 
-    if (student) {
-        document.getElementById("loggedInStudentName").textContent = `${student.name} (${student.rollNo})`;
-        if (student.classSection) {
-            select.value = student.classSection;
-            loadStudentSchedule(student.classSection);
-        }
-    } else {
-        document.getElementById("loggedInStudentName").textContent = loggedInRollNo || "Student";
+    const classes = [
+        ...new Map(
+            studentTimetable.map(item => [
+                String(item.class_id),
+                {
+                    id: item.class_id,
+                    name: item.class_name
+                }
+            ])
+        ).values()
+    ];
+
+    if (classes.length === 0) {
+
+        select.innerHTML =
+            '<option value="">No timetable available</option>';
+
+        document.getElementById("studentClassSub").textContent =
+            "No timetable is currently available for your assigned class.";
+
+        loadStudentSchedule("");
+
+        return;
     }
+
+    classes.forEach(cls => {
+
+        const option = document.createElement("option");
+
+        option.value = String(cls.id);
+        option.textContent = cls.name || "Assigned Class";
+
+        select.appendChild(option);
+
+    });
+
+    select.value = String(classes[0].id);
+
+    loadStudentSchedule(classes[0].id);
 }
 
+/* CLASS SELECTOR */
 function changeStudentClass(selectedClass) {
-    if (studentIndex !== -1 && selectedClass) {
-        students[studentIndex].classSection = selectedClass;
-        localStorage.setItem("students", JSON.stringify(students));
-        student = students[studentIndex];
-    }
     loadStudentSchedule(selectedClass);
 }
 
+/* LOAD AND DISPLAY STUDENT SCHEDULE */
 function loadStudentSchedule(targetClass) {
-    const timetable = JSON.parse(localStorage.getItem("timetable")) || [];
-    const weeklyTable = document.getElementById("studentWeeklyTable");
+
+    const weeklyTable =
+        document.getElementById("studentWeeklyTable");
+
+    const selectedClass = targetClass ||
+        document.getElementById("dashboardClassSelect").value;
+
     weeklyTable.innerHTML = "";
 
-    if (!targetClass) {
-        document.getElementById("studentClassSub").textContent = "Please select your class section.";
-        weeklyTable.innerHTML = `<tr><td colspan="7" class="no-data">Please choose your class section from the dropdown above.</td></tr>`;
+    const classEntries = studentTimetable.filter(item =>
+        String(item.class_id) === String(selectedClass)
+    );
+
+    if (!selectedClass || classEntries.length === 0) {
+
+        document.getElementById("totalLectures").textContent = "0";
+        document.getElementById("totalDays").textContent = "0";
+        document.getElementById("totalSubjects").textContent = "0";
+
+        weeklyTable.innerHTML = `
+            <tr>
+                <td colspan="7" class="no-data">
+                    No lectures scheduled for your class yet.
+                </td>
+            </tr>`;
+
         return;
     }
 
-    document.getElementById("studentClassSub").textContent = `Class / Section: ${targetClass}`;
-    document.getElementById("tableTitle").textContent = `Schedule Matrix for ${targetClass}`;
+    const className =
+        classEntries[0].class_name || "Assigned Class";
 
-    const classEntries = timetable.filter(item => {
-        if (!item.className) return false;
-        const itemClass = item.className.trim().toLowerCase();
-        const target = targetClass.trim().toLowerCase();
-        return itemClass === target || itemClass.includes(target) || target.includes(itemClass);
-    });
+    document.getElementById("studentClassSub").textContent =
+        `Class / Section: ${className}`;
 
-    document.getElementById("totalLectures").textContent = classEntries.length;
-    document.getElementById("totalDays").textContent = new Set(classEntries.map(item => item.day)).size;
-    document.getElementById("totalSubjects").textContent = new Set(classEntries.map(item => item.subject)).size;
+    document.getElementById("tableTitle").textContent =
+        `Schedule Matrix for ${className}`;
 
-    if (classEntries.length === 0) {
-        weeklyTable.innerHTML = `<tr><td colspan="7" class="no-data">No lectures scheduled for ${targetClass} yet.</td></tr>`;
-        return;
-    }
+    /* SUMMARY CARDS */
+    document.getElementById("totalLectures").textContent =
+        classEntries.length;
 
-    const slots = [...new Set(classEntries.map(item => `${item.startTime} - ${item.endTime}`))].sort((a, b) => {
-        return timeToMinutes(a.split(" - ")[0]) - timeToMinutes(b.split(" - ")[0]);
-    });
+    document.getElementById("totalDays").textContent =
+        new Set(classEntries.map(item => item.day)).size;
 
+    document.getElementById("totalSubjects").textContent =
+        new Set(classEntries.map(item => item.subject_id)).size;
+
+    /* UNIQUE TIME SLOTS */
+    const slots = [
+        ...new Set(
+            classEntries.map(item =>
+                `${item.start_time} - ${item.end_time}`
+            )
+        )
+    ].sort((a, b) =>
+        timeToMinutes(a.split(" - ")[0]) -
+        timeToMinutes(b.split(" - ")[0])
+    );
+
+    /* BUILD WEEKLY MATRIX */
     slots.forEach(slot => {
+
         const row = document.createElement("tr");
 
         const timeCell = document.createElement("td");
-        timeCell.textContent = slot;
+
+        const [start, end] = slot.split(" - ");
+
+        timeCell.textContent =
+            `${formatTime(start)} - ${formatTime(end)}`;
+
         row.appendChild(timeCell);
 
         days.forEach(day => {
-            const cell = document.createElement("td");
-            const match = classEntries.find(item => item.day === day && `${item.startTime} - ${item.endTime}` === slot);
 
-            if (!match) {
+            const cell = document.createElement("td");
+
+            const matches = classEntries.filter(item =>
+                item.day === day &&
+                `${item.start_time} - ${item.end_time}` === slot
+            );
+
+            if (matches.length === 0) {
+
                 cell.textContent = "—";
                 cell.style.color = "#b0bdcc";
-            } else {
-                const subCode = match.subject ? match.subject.split(" - ")[0] : "Subject";
-                const teacherName = match.teacher ? match.teacher.split(" (")[0] : "Instructor";
-                
-                // Safe classroom fallback to prevent undefined
-                let roomText = "";
-                if (match.classroom) {
-                    roomText = match.classroom.split(" (")[0];
-                } else if (match.room) {
-                    roomText = match.room.split(" (")[0];
-                }
 
-                cell.innerHTML = `<strong>${subCode} - ${teacherName}</strong>${roomText ? `<br><span style="font-size:11px; color:#526b89;">(${roomText})</span>` : ""}`;
+            } else {
+
+                cell.innerHTML = matches.map(match => {
+
+                    const subject =
+                        escapeHTML(match.subject_code || "Subject");
+
+                    const teacher =
+                        escapeHTML(match.teacher_name || "Instructor");
+
+                    const room =
+                        escapeHTML(match.room_name || "");
+
+                    return `
+                        <div>
+                            <strong>${subject}</strong><br>
+
+                            <span style="font-size:11px;color:#168cff;font-weight:600;">
+                                ${teacher}
+                            </span><br>
+
+                            <span style="font-size:11px;color:#526b89;">
+                                ${room}
+                            </span>
+                        </div>`;
+
+                }).join(
+                    "<hr style='border:0;border-top:1px dashed #dce8f7;margin:6px 0;'>"
+                );
+
             }
+
             row.appendChild(cell);
+
         });
 
         weeklyTable.appendChild(row);
+
     });
 }
 
+/* INITIALIZE DASHBOARD */
+async function initDashboard() {
+
+    const weeklyTable =
+        document.getElementById("studentWeeklyTable");
+
+    document.getElementById("currentDate").textContent =
+        new Date().toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        });
+
+    try {
+
+        await loadStudentDetails();
+
+        await loadStudentTimetable();
+
+        populateStudentClass();
+
+    } catch (error) {
+
+        console.error("Student dashboard error:", error);
+
+        weeklyTable.innerHTML = `
+            <tr>
+                <td colspan="7" class="no-data">
+                    ${escapeHTML(error.message)}
+                </td>
+            </tr>`;
+
+    }
+}
+
 initDashboard();
+
 </script>
 
 </body>

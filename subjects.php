@@ -1,3 +1,7 @@
+<?php
+require_once __DIR__ . '/includes/page_guard.php';
+require_role(['admin']);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -396,21 +400,23 @@ th {
     </div>
 </div>
 
+
 <!-- SIDEBAR -->
 <aside class="sidebar">
     <h3>Main Menu</h3>
-    <a href="admin-dashboard.html"><i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
-    <a href="teachers.html"><i class="fa-solid fa-users"></i><span>Teachers</span></a>
-    <a href="subjects.html" class="active"><i class="fa-solid fa-book"></i><span>Subjects</span></a>
-    <a href="classes.html"><i class="fa-solid fa-graduation-cap"></i><span>Classes</span></a>
-    <a href="classrooms.html"><i class="fa-solid fa-door-open"></i><span>Classrooms</span></a>
-    <a href="students.html"><i class="fa-solid fa-user-graduate"></i><span>Students</span></a>
-    <a href="timetable.html"><i class="fa-regular fa-calendar-days"></i><span>Timetable</span></a>
+    <a href="admin-dashboard.php"><i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
+    <a href="teachers.php"><i class="fa-solid fa-users"></i><span>Teachers</span></a>
+    <a href="subjects.php" class="active"><i class="fa-solid fa-book"></i><span>Subjects</span></a>
+    <a href="classes.php"><i class="fa-solid fa-graduation-cap"></i><span>Classes</span></a>
+    <a href="classrooms.php"><i class="fa-solid fa-door-open"></i><span>Classrooms</span></a>
+    <a href="students.php"><i class="fa-solid fa-user-graduate"></i><span>Students</span></a>
+    <a href="timetable.php"><i class="fa-regular fa-calendar-days"></i><span>Timetable</span></a>
 
     <h3>Account</h3>
-    <a href="profile.html"><i class="fa-solid fa-user-gear"></i><span>Profile / Settings</span></a>
-    <a href="Firstpage.html" class="logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
+    <a href="profile.php"><i class="fa-solid fa-user-gear"></i><span>Profile / Settings</span></a>
+    <a href="auth/logout.php" class="logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
 </aside>
+
 
 <!-- MAIN CONTENT -->
 <main class="main">
@@ -532,31 +538,78 @@ th {
 </main>
 
 <script>
-let subjects = JSON.parse(localStorage.getItem("subjects")) || [];
+
+let subjects = [];
 let editIndex = -1;
+
 const form = document.getElementById("subjectForm");
 
+async function apiRequest(entity, action, method = "GET", data = null) {
+    const options = { method };
+
+    if (data) {
+        options.headers = { "Content-Type": "application/json" };
+        options.body = JSON.stringify({ entity, action, ...data });
+    }
+
+    const url = method === "GET"
+        ? `api.php?entity=${entity}&action=${action}`
+        : "api.php";
+
+    const response = await fetch(url, options);
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+        throw new Error(result.message || "Something went wrong.");
+    }
+
+    return result;
+}
+
+/* LOAD SUBJECTS FROM MYSQL */
+async function loadSubjects() {
+    const table = document.getElementById("subjectTable");
+
+    try {
+        const result = await apiRequest("subjects", "list");
+        subjects = result.data || [];
+
+        renderSubjects();
+
+    } catch (error) {
+        console.error(error);
+        table.innerHTML = `
+            <tr><td colspan="5" class="no-data">
+                Unable to load subjects: ${escapeHTML(error.message)}
+            </td></tr>`;
+    }
+}
+
 /* DISPLAY SUBJECTS */
-function loadSubjects() {
+function renderSubjects() {
     const table = document.getElementById("subjectTable");
     const search = document.getElementById("searchInput").value.toLowerCase();
 
     table.innerHTML = "";
 
     const filtered = subjects
-        .map((item, index) => ({ ...item, originalIndex: index }))
-        .filter(item => Object.values(item).some(val => String(val).toLowerCase().includes(search)))
-        .sort((a, b) => (Number(a.semester) || 0) - (Number(b.semester) || 0));
+        .filter(item =>
+            [item.code, item.name, item.semester]
+                .some(value => String(value ?? "").toLowerCase().includes(search))
+        )
+        .sort((a, b) => Number(a.semester) - Number(b.semester));
 
     filtered.forEach(item => {
         const row = document.createElement("tr");
 
         const checkCell = document.createElement("td");
         checkCell.style.textAlign = "center";
+
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
         checkbox.className = "subject-checkbox";
-        checkbox.value = item.originalIndex;
+        checkbox.value = item.id;
+
         checkCell.appendChild(checkbox);
         row.appendChild(checkCell);
 
@@ -578,78 +631,189 @@ function loadSubjects() {
         editButton.className = "action-btn edit-btn";
         editButton.innerHTML = '<i class="fas fa-edit"></i>';
         editButton.title = "Edit";
-        editButton.addEventListener("click", () => editSubject(item.originalIndex));
+        editButton.addEventListener("click", () => editSubject(item.id));
 
         const deleteButton = document.createElement("button");
         deleteButton.className = "action-btn delete-btn";
         deleteButton.innerHTML = '<i class="fas fa-trash"></i>';
         deleteButton.title = "Delete";
-        deleteButton.addEventListener("click", () => deleteSubject(item.originalIndex));
+        deleteButton.addEventListener("click", () => deleteSubject(item.id));
 
         actionCell.append(editButton, deleteButton);
         row.appendChild(actionCell);
+
         table.appendChild(row);
     });
 
-    document.getElementById("recordCount").textContent = `${filtered.length} records`;
+    document.getElementById("recordCount").textContent =
+        `${filtered.length} records`;
+
     document.getElementById("selectAll").checked = false;
 
     if (filtered.length === 0) {
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-        cell.colSpan = 5;
-        cell.className = "no-data";
-        cell.textContent = "No subjects found.";
-        row.appendChild(cell);
-        table.appendChild(row);
+        table.innerHTML = `
+            <tr>
+                <td colspan="5" class="no-data">No subjects found.</td>
+            </tr>`;
     }
 
     updateSummary();
 }
 
-/* SELECT ALL TOGGLE */
-function toggleSelectAll(master) {
-    const checkboxes = document.querySelectorAll(".subject-checkbox");
-    checkboxes.forEach(cb => cb.checked = master.checked);
-}
-
-/* DELETE SELECTED SUBJECTS */
-function deleteSelectedSubjects() {
-    const checkboxes = document.querySelectorAll(".subject-checkbox:checked");
-    if (checkboxes.length === 0) {
-        alert("Please select at least one subject to delete.");
-        return;
-    }
-
-    if (confirm(`Are you sure you want to delete ${checkboxes.length} selected subject(s)?`)) {
-        const indicesToDelete = Array.from(checkboxes).map(cb => Number(cb.value));
-        indicesToDelete.sort((a, b) => b - a);
-        indicesToDelete.forEach(index => {
-            subjects.splice(index, 1);
-        });
-
-        localStorage.setItem("subjects", JSON.stringify(subjects));
-        
-        if (editIndex !== -1 && indicesToDelete.includes(editIndex)) {
-            editIndex = -1;
-            form.reset();
-            document.getElementById("submitBtn").innerHTML = '<i class="fas fa-plus"></i> Add Subject';
-        }
-
-        loadSubjects();
-        alert("Selected subjects deleted successfully!");
-    }
+/* SAFE HTML OUTPUT */
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
 }
 
 /* SUMMARY CARDS */
 function updateSummary() {
     document.getElementById("totalSubjects").textContent = subjects.length;
-    document.getElementById("totalSemesters").textContent = new Set(subjects.map(item => item.semester)).size;
+
+    document.getElementById("totalSemesters").textContent =
+        new Set(subjects.map(item => item.semester)).size;
 }
 
-/* BGSBU SYLLABUS PDF PARSER (WITH SPACING NORMALIZATION & DUAL CODE SPLITTING) */
+/* SELECT ALL */
+function toggleSelectAll(master) {
+    document.querySelectorAll(".subject-checkbox").forEach(cb => {
+        cb.checked = master.checked;
+    });
+}
+
+/* ADD / UPDATE SUBJECT */
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const entry = {
+        code: document.getElementById("code").value.trim().toUpperCase(),
+        name: document.getElementById("name").value.trim(),
+        semester: Number(document.getElementById("semester").value)
+    };
+
+    const existing = subjects.find(item =>
+        item.code.toUpperCase() === entry.code &&
+        item.id !== editIndex
+    );
+
+    if (existing) {
+        alert("A subject with this code already exists.");
+        return;
+    }
+
+    try {
+        await apiRequest("subjects", "save", "POST", {
+            id: editIndex === -1 ? 0 : editIndex,
+            ...entry
+        });
+
+        alert(editIndex === -1
+            ? "Subject added successfully!"
+            : "Subject updated successfully!");
+
+        editIndex = -1;
+        form.reset();
+
+        document.getElementById("submitBtn").innerHTML =
+            '<i class="fas fa-plus"></i> Add Subject';
+
+        await loadSubjects();
+
+    } catch (error) {
+        alert(error.message);
+    }
+});
+
+/* EDIT SUBJECT */
+function editSubject(id) {
+    const item = subjects.find(subject => Number(subject.id) === Number(id));
+
+    if (!item) return;
+
+    document.getElementById("code").value = item.code;
+    document.getElementById("name").value = item.name;
+    document.getElementById("semester").value = item.semester;
+
+    editIndex = Number(item.id);
+
+    document.getElementById("submitBtn").innerHTML =
+        '<i class="fas fa-save"></i> Update Subject';
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* DELETE ONE SUBJECT */
+async function deleteSubject(id) {
+    if (!confirm("Are you sure you want to delete this subject?")) return;
+
+    try {
+        await apiRequest("subjects", "delete", "POST", { id });
+
+        alert("Subject deleted successfully!");
+        await loadSubjects();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+/* DELETE SELECTED SUBJECTS */
+async function deleteSelectedSubjects() {
+    const checkboxes = [
+        ...document.querySelectorAll(".subject-checkbox:checked")
+    ];
+
+    if (checkboxes.length === 0) {
+        alert("Please select at least one subject.");
+        return;
+    }
+
+    if (!confirm(`Delete ${checkboxes.length} selected subject(s)?`)) return;
+
+    try {
+        for (const checkbox of checkboxes) {
+            await apiRequest("subjects", "delete", "POST", {
+                id: Number(checkbox.value)
+            });
+        }
+
+        alert("Selected subjects deleted successfully!");
+        editIndex = -1;
+        form.reset();
+
+        document.getElementById("submitBtn").innerHTML =
+            '<i class="fas fa-plus"></i> Add Subject';
+
+        await loadSubjects();
+
+    } catch (error) {
+        alert("Some subjects could not be deleted: " + error.message);
+        await loadSubjects();
+    }
+}
+
+/* RESET FORM */
+form.addEventListener("reset", function() {
+    editIndex = -1;
+
+    setTimeout(() => {
+        document.getElementById("submitBtn").innerHTML =
+            '<i class="fas fa-plus"></i> Add Subject';
+    }, 0);
+});
+
+/* SEARCH */
+document.getElementById("searchInput").addEventListener("input", renderSubjects);
+
+/* PDF IMPORT */
 async function parseAndImportSyllabusPdf() {
     const fileInput = document.getElementById("syllabusPdfFile");
+
     if (!fileInput.files || fileInput.files.length === 0) {
         alert("Please select a syllabus PDF file first.");
         return;
@@ -660,150 +824,164 @@ async function parseAndImportSyllabusPdf() {
 
     reader.onload = async function() {
         try {
-            const typedarray = new Uint8Array(this.result);
-            const pdf = await pdfjsLib.getDocument(typedarray).promise;
-            
+            const pdf = await pdfjsLib.getDocument(
+                new Uint8Array(this.result)
+            ).promise;
+
             let fullText = "";
+
             for (let i = 1; i <= pdf.numPages; i++) {
                 const page = await pdf.getPage(i);
-                const textContent = await page.getTextContent();
-                const pageText = textContent.items.map(item => item.str).join(" ");
-                fullText += pageText + "\n";
+                const content = await page.getTextContent();
+
+                fullText += content.items.map(item => item.str).join(" ") + "\n";
             }
 
-            // Normalize spacing around hyphens and slashes in course codes caused by PDF text extraction
-            fullText = fullText.replace(/([A-Z]+)\s*-\s*([A-Z]+)\s*-\s*([0-9X]{3})/g, '$1-$2-$3');
-            fullText = fullText.replace(/([A-Z0-9-]+)\s*\/\s*([A-Z0-9-]+)/g, '$1/$2');
+            fullText = fullText.replace(
+                /([A-Z]+)\s*-\s*([A-Z]+)\s*-\s*([0-9X]{3})/g,
+                "$1-$2-$3"
+            );
 
-            // Universal course code regex capturing regular codes and slash-separated dual codes
-            const codeRegex = /\b([A-Z]{2,5}-[A-Z]{2,5}-[0-9X]{3}(?:\/[A-Z]{2,5}-[A-Z]{2,5}-[0-9X]{3})?)\b/g;
+            fullText = fullText.replace(
+                /([A-Z0-9-]+)\s*\/\s*([A-Z0-9-]+)/g,
+                "$1/$2"
+            );
+
+            const codeRegex =
+                /\b([A-Z]{2,5}-[A-Z]{2,5}-[0-9X]{3}(?:\/[A-Z]{2,5}-[A-Z]{2,5}-[0-9X]{3})?)\b/g;
+
             const matches = [...fullText.matchAll(codeRegex)];
-            let importedCount = 0;
+
+            const imported = [];
 
             for (let j = 0; j < matches.length; j++) {
-                const fullCodeString = matches[j][1].toUpperCase();
+                const fullCode = matches[j][1].toUpperCase();
                 const startIndex = matches[j].index + matches[j][0].length;
-                
-                const endIndex = (j + 1 < matches.length) ? matches[j + 1].index : startIndex + 70;
-                let rawSnippet = fullText.substring(startIndex, Math.min(endIndex, startIndex + 70)).trim();
+                const endIndex = j + 1 < matches.length
+                    ? matches[j + 1].index
+                    : startIndex + 70;
 
-                let name = rawSnippet.replace(/^[-–:\s]+/, "").trim();
-                name = name.split(/\s+\d+|\b(?:Hours|Duration|Max Marks|Internal|University|Credits|Course|Unit|Table|Total|Scheme|Type)\b/i)[0].trim();
+                let name = fullText.substring(
+                    startIndex,
+                    Math.min(endIndex, startIndex + 70)
+                ).trim();
+
+                name = name.replace(/^[-–:\s]+/, "").trim();
+
+                name = name.split(
+                    /\s+\d+|\b(?:Hours|Duration|Max Marks|Internal|University|Credits|Course|Unit|Table|Total|Scheme|Type)\b/i
+                )[0].trim();
+
                 name = name.replace(/[-–:\s]+$/, "").trim();
 
-                if (name.length > 2 && fullCodeString.length > 5 && !name.toLowerCase().includes("coordinator") && !name.toLowerCase().includes("dean")) {
-                    
-                    // Split dual codes by slash (e.g. OEC-ITE-522/PEC-CSE-722) so both codes get registered!
-                    const individualCodes = fullCodeString.split('/');
+                if (
+                    name.length <= 2 ||
+                    name.toLowerCase().includes("coordinator") ||
+                    name.toLowerCase().includes("dean")
+                ) continue;
 
-                    individualCodes.forEach(singleCode => {
-                        const code = singleCode.trim();
-                        const semMatch = code.match(/-[A-Z]*-(\d)[0-9X]{2}/i);
-                        let semester = semMatch ? semMatch[1] : "1";
+                for (const code of fullCode.split("/")) {
+                    const semesterMatch = code.match(/-[A-Z]*-(\d)[0-9X]{2}/i);
+                    const semester = semesterMatch
+                        ? Number(semesterMatch[1])
+                        : 1;
 
-                        const exists = subjects.some(s => s.code.toUpperCase() === code);
-                        if (!exists) {
-                            subjects.push({
-                                code: code,
-                                name: name,
-                                semester: semester
-                            });
-                            importedCount++;
-                        }
-                    });
+                    const exists = subjects.some(
+                        subject => subject.code.toUpperCase() === code
+                    );
+
+                    if (!exists && !imported.some(item => item.code === code)) {
+                        imported.push({ code, name, semester });
+                    }
                 }
             }
 
-            if (importedCount > 0) {
-                localStorage.setItem("subjects", JSON.stringify(subjects));
-                alert(`Successfully extracted and imported ${importedCount} subjects (including dual-code electives) from your syllabus PDF!`);
-                fileInput.value = "";
-                loadSubjects();
-            } else {
-                alert("Could not extract course codes. Please verify the PDF or add subjects manually.");
+            if (imported.length === 0) {
+                alert("No new subjects found in the PDF.");
+                return;
             }
 
+            let count = 0;
+
+            for (const item of imported) {
+                await apiRequest("subjects", "save", "POST", item);
+                count++;
+            }
+
+            fileInput.value = "";
+
+            await loadSubjects();
+
+            alert(`Successfully imported ${count} subjects into the database!`);
+
         } catch (error) {
-            console.error("PDF Parsing Error:", error);
-            alert("Error reading PDF file. Make sure it is a valid PDF document.");
+            console.error("PDF Import Error:", error);
+            alert("PDF import stopped: " + error.message);
+            await loadSubjects();
         }
     };
 
     reader.readAsArrayBuffer(file);
 }
 
-/* ADD / UPDATE SUBJECT */
-form.addEventListener("submit", function(event) {
-    event.preventDefault();
+/* MIGRATE OLD LOCALSTORAGE SUBJECTS TO MYSQL */
+async function migrateOldSubjects() {
+    const oldSubjects = JSON.parse(localStorage.getItem("subjects") || "[]");
 
-    const entry = {
-        code: document.getElementById("code").value.trim().toUpperCase(),
-        name: document.getElementById("name").value.trim(),
-        semester: document.getElementById("semester").value
-    };
+    if (!Array.isArray(oldSubjects) || oldSubjects.length === 0) return;
 
-    if (editIndex === -1) {
-        if (subjects.some(s => s.code === entry.code)) {
-            alert("A subject with this code already exists.");
-            return;
-        }
-        subjects.push(entry);
-        alert("Subject added successfully!");
-    } else {
-        subjects[editIndex] = entry;
-        alert("Subject updated successfully!");
-        editIndex = -1;
-    }
+    const existingCodes = new Set(
+        subjects.map(item => item.code.toUpperCase())
+    );
 
-    localStorage.setItem("subjects", JSON.stringify(subjects));
-    form.reset();
-    document.getElementById("submitBtn").innerHTML = '<i class="fas fa-plus"></i> Add Subject';
-    loadSubjects();
-});
+    const missingSubjects = oldSubjects.filter(item =>
+        item.code &&
+        item.name &&
+        !existingCodes.has(item.code.toUpperCase())
+    );
 
-/* EDIT SUBJECT */
-function editSubject(index) {
-    const item = subjects[index];
-    document.getElementById("code").value = item.code;
-    document.getElementById("name").value = item.name;
-    document.getElementById("semester").value = item.semester;
+    if (missingSubjects.length === 0) return;
 
-    editIndex = index;
-    document.getElementById("submitBtn").innerHTML = '<i class="fas fa-save"></i> Update Subject';
-    window.scrollTo({ top: 0, behavior: "smooth" });
-}
+    const confirmMigration = confirm(
+        `We found ${missingSubjects.length} old subjects saved in this browser. Transfer them into MySQL now?`
+    );
 
-/* DELETE SUBJECT */
-function deleteSubject(index) {
-    if (confirm("Are you sure you want to delete this subject?")) {
-        subjects.splice(index, 1);
-        localStorage.setItem("subjects", JSON.stringify(subjects));
+    if (!confirmMigration) return;
 
-        if (editIndex === index) {
-            editIndex = -1;
-            form.reset();
-            document.getElementById("submitBtn").innerHTML = '<i class="fas fa-plus"></i> Add Subject';
-        } else if (editIndex > index) {
-            editIndex--;
+    let count = 0;
+
+    try {
+        for (const item of missingSubjects) {
+            await apiRequest("subjects", "save", "POST", {
+                code: item.code,
+                name: item.name,
+                semester: Number(item.semester)
+            });
+
+            count++;
         }
 
-        loadSubjects();
+        alert(`${count} old subjects successfully transferred to MySQL!`);
+
+        await loadSubjects();
+
+    } catch (error) {
+        alert(
+            `${count} subjects transferred before an error occurred: ${error.message}. Reload the page to continue.`
+        );
+
+        await loadSubjects();
     }
 }
 
-/* RESET FORM */
-form.addEventListener("reset", function() {
-    editIndex = -1;
-    setTimeout(() => {
-        document.getElementById("submitBtn").innerHTML = '<i class="fas fa-plus"></i> Add Subject';
-    }, 0);
-});
+/* INITIALIZATION */
+async function initializeSubjects() {
+    await loadSubjects();
+    await migrateOldSubjects();
+}
 
-/* SEARCH */
-document.getElementById("searchInput").addEventListener("input", loadSubjects);
+initializeSubjects();
 
-/* INITIAL LOAD */
-loadSubjects();
 </script>
 
 </body>

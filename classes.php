@@ -1,3 +1,7 @@
+<?php
+require_once __DIR__ . '/includes/page_guard.php';
+require_role(['admin']);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -98,20 +102,22 @@ td { color: #425b7a; }
     <div class="admin-info"><i class="fa-solid fa-circle-user"></i> <span>Administrator</span></div>
 </header>
 
+
 <aside class="sidebar">
     <h3>Main Menu</h3>
-    <a href="admin-dashboard.html"><i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
-    <a href="teachers.html"><i class="fa-solid fa-users"></i><span>Teachers</span></a>
-    <a href="subjects.html"><i class="fa-solid fa-book"></i><span>Subjects</span></a>
-    <a href="classes.html" class="active"><i class="fa-solid fa-graduation-cap"></i><span>Classes</span></a>
-    <a href="classrooms.html"><i class="fa-solid fa-door-open"></i><span>Classrooms</span></a>
-    <a href="students.html"><i class="fa-solid fa-user-graduate"></i><span>Students</span></a>
-    <a href="timetable.html"><i class="fa-regular fa-calendar-days"></i><span>Timetable</span></a>
+    <a href="admin-dashboard.php"><i class="fa-solid fa-gauge"></i><span>Dashboard</span></a>
+    <a href="teachers.php"><i class="fa-solid fa-users"></i><span>Teachers</span></a>
+    <a href="subjects.php"><i class="fa-solid fa-book"></i><span>Subjects</span></a>
+    <a href="classes.php" class="active"><i class="fa-solid fa-graduation-cap"></i><span>Classes</span></a>
+    <a href="classrooms.php"><i class="fa-solid fa-door-open"></i><span>Classrooms</span></a>
+    <a href="students.php"><i class="fa-solid fa-user-graduate"></i><span>Students</span></a>
+    <a href="timetable.php"><i class="fa-regular fa-calendar-days"></i><span>Timetable</span></a>
 
     <h3>Account</h3>
-    <a href="profile.html"><i class="fa-solid fa-user-gear"></i><span>Profile / Settings</span></a>
-    <a href="Firstpage.html" class="logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
+    <a href="profile.php"><i class="fa-solid fa-user-gear"></i><span>Profile / Settings</span></a>
+    <a href="auth/logout.php" class="logout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
 </aside>
+
 
 <main class="main">
     <div class="page-heading">
@@ -192,96 +198,219 @@ td { color: #425b7a; }
     </section>
 </main>
 
+
 <script>
-let classes = JSON.parse(localStorage.getItem("classes")) || [];
-let editIndex = -1;
+let classes = [];
+let editId = null;
+
 const form = document.getElementById("classForm");
+
+async function apiRequest(action, method = "GET", data = {}) {
+    const url = `api.php?entity=classes&action=${action}`;
+
+    const options = {
+        method,
+        credentials: "same-origin",
+        headers: {}
+    };
+
+    if (method === "POST") {
+        options.headers["Content-Type"] = "application/json";
+        options.body = JSON.stringify({
+            entity: "classes",
+            action,
+            ...data
+        });
+    }
+
+    const response = await fetch(url, options);
+    const result = await response.json();
+
+    if (!response.ok || result.success === false) {
+        throw new Error(result.message || "Something went wrong.");
+    }
+
+    return result;
+}
 
 function displayClasses() {
     const table = document.getElementById("classesTable");
     const search = document.getElementById("searchInput").value.toLowerCase();
+
     table.innerHTML = "";
 
-    const filtered = classes
-        .map((item, index) => ({ ...item, originalIndex: index }))
-        .filter(item => Object.values(item).some(val => String(val).toLowerCase().includes(search)));
+    const filtered = classes.filter(item =>
+        [item.department, item.semester, item.section]
+            .some(value => String(value).toLowerCase().includes(search))
+    );
 
     filtered.forEach(item => {
         const row = document.createElement("tr");
+
         row.innerHTML = `
             <td><strong>${item.department}</strong></td>
-            <td>${item.semester}</td>
+            <td>Semester ${item.semester}</td>
             <td>${item.section}</td>
             <td>
-                <button class="action-btn edit-btn" onclick="editClass(${item.originalIndex})" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
-                <button class="action-btn delete-btn" onclick="deleteClass(${item.originalIndex})" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                <button class="action-btn edit-btn"
+                    onclick="editClass(${item.id})" title="Edit">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+                <button class="action-btn delete-btn"
+                    onclick="deleteClass(${item.id})" title="Delete">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
             </td>
         `;
+
         table.appendChild(row);
     });
 
-    document.getElementById("recordCount").textContent = `${filtered.length} records`;
+    document.getElementById("recordCount").textContent =
+        `${filtered.length} records`;
+
     document.getElementById("totalClasses").textContent = classes.length;
-    document.getElementById("totalDepartments").textContent = new Set(classes.map(c => c.department)).size;
-    document.getElementById("totalSections").textContent = new Set(classes.map(c => c.section)).size;
+
+    document.getElementById("totalDepartments").textContent =
+        new Set(classes.map(c => c.department)).size;
+
+    document.getElementById("totalSections").textContent =
+        new Set(classes.map(c => c.section)).size;
 
     if (filtered.length === 0) {
-        table.innerHTML = `<tr><td colspan="4" class="no-data">No classes found.</td></tr>`;
+        table.innerHTML =
+            `<tr><td colspan="4" class="no-data">No classes found.</td></tr>`;
     }
 }
 
-form.addEventListener("submit", function(e) {
+async function loadClasses() {
+    try {
+        const result = await apiRequest("list");
+        classes = result.data || [];
+
+        // Migrate existing browser classes to MySQL if the database is empty.
+        const oldClasses = JSON.parse(localStorage.getItem("classes") || "[]");
+
+        if (classes.length === 0 && oldClasses.length > 0) {
+            for (const item of oldClasses) {
+                const semesterNumber = parseInt(
+                    String(item.semester).replace(/\D/g, "")
+                );
+
+                if (!item.department || !item.section ||
+                    semesterNumber < 1 || semesterNumber > 8) {
+                    throw new Error("An existing class has invalid details. Please check it.");
+                }
+
+                await apiRequest("save", "POST", {
+                    department: item.department,
+                    semester: semesterNumber,
+                    section: item.section
+                });
+            }
+
+            localStorage.removeItem("classes");
+
+            const updated = await apiRequest("list");
+            classes = updated.data || [];
+
+            alert("Your existing classes have been transferred to the database.");
+        }
+
+        displayClasses();
+
+    } catch (error) {
+        alert("Could not load classes: " + error.message);
+    }
+}
+
+form.addEventListener("submit", async function(e) {
     e.preventDefault();
+
     const department = document.getElementById("department").value.trim();
-    const semester = document.getElementById("semester").value;
+    const semester = parseInt(
+        document.getElementById("semester").value.replace(/\D/g, "")
+    );
     const section = document.getElementById("section").value.trim();
 
-    const classObj = { department, semester, section };
-
-    if (editIndex === -1) {
-        classes.push(classObj);
-        alert("Class added successfully!");
-    } else {
-        classes[editIndex] = classObj;
-        alert("Class updated successfully!");
-        editIndex = -1;
-        document.getElementById("formTitle").textContent = "Add New Class";
-        document.getElementById("submitBtn").innerHTML = '<i class="fa-solid fa-plus"></i> Add Class';
+    if (!department || !semester || !section) {
+        alert("Please fill in all class details.");
+        return;
     }
 
-    localStorage.setItem("classes", JSON.stringify(classes));
-    form.reset();
-    displayClasses();
+    const button = document.getElementById("submitBtn");
+    button.disabled = true;
+
+    try {
+        const data = { department, semester, section };
+
+        if (editId !== null) {
+            data.id = editId;
+        }
+
+        const result = await apiRequest("save", "POST", data);
+
+        alert(result.message || "Class saved successfully.");
+
+        editId = null;
+        form.reset();
+
+        document.getElementById("formTitle").textContent = "Add New Class";
+        button.innerHTML = '<i class="fa-solid fa-plus"></i> Add Class';
+
+        await loadClasses();
+
+    } catch (error) {
+        alert("Unable to save class: " + error.message);
+    } finally {
+        button.disabled = false;
+    }
 });
 
-function editClass(index) {
-    const item = classes[index];
+function editClass(id) {
+    const item = classes.find(c => Number(c.id) === Number(id));
+
+    if (!item) return;
+
     document.getElementById("department").value = item.department;
-    document.getElementById("semester").value = item.semester;
+    document.getElementById("semester").value = `Semester ${item.semester}`;
     document.getElementById("section").value = item.section;
 
-    editIndex = index;
+    editId = item.id;
+
     document.getElementById("formTitle").textContent = "Edit Class";
-    document.getElementById("submitBtn").innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Update Class';
+    document.getElementById("submitBtn").innerHTML =
+        '<i class="fa-solid fa-floppy-disk"></i> Update Class';
+
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function deleteClass(index) {
-    if (confirm("Are you sure you want to delete this class?")) {
-        classes.splice(index, 1);
-        localStorage.setItem("classes", JSON.stringify(classes));
-        if (editIndex === index) {
-            editIndex = -1;
-            form.reset();
-            document.getElementById("formTitle").textContent = "Add New Class";
-            document.getElementById("submitBtn").innerHTML = '<i class="fa-solid fa-plus"></i> Add Class';
-        }
-        displayClasses();
+async function deleteClass(id) {
+    if (!confirm("Are you sure you want to delete this class?")) return;
+
+    try {
+        const result = await apiRequest("delete", "POST", { id });
+
+        alert(result.message || "Class deleted successfully.");
+
+        await loadClasses();
+
+    } catch (error) {
+        alert("Unable to delete class: " + error.message);
     }
 }
 
+form.addEventListener("reset", function() {
+    editId = null;
+
+    document.getElementById("formTitle").textContent = "Add New Class";
+    document.getElementById("submitBtn").innerHTML =
+        '<i class="fa-solid fa-plus"></i> Add Class';
+});
+
 document.getElementById("searchInput").addEventListener("input", displayClasses);
-displayClasses();
+
+loadClasses();
 </script>
 
 </body>
